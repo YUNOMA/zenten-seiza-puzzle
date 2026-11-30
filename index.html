@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>全天 星座パズル</title>
+<meta name="description" content="継ぎ目のない本物の全天に、88星座のカードを当てはめるパズル。星座の物語や天体の場所を学べる学習モードつき。">
+<meta name="theme-color" content="#14161c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- SNS preview cards. After publishing, replace the two 'https://YOUR-NAME.github.io/zenten-seiza-puzzle/' below with the page's real address (see README) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="全天 星座パズル">
+<meta property="og:title" content="全天 星座パズル">
+<meta property="og:description" content="継ぎ目のない本物の全天に、88星座のカードを当てはめるパズル。星座の物語や天体の場所を学べる学習モードつき。">
+<meta property="og:url" content="https://YOUR-NAME.github.io/zenten-seiza-puzzle/">
+<meta property="og:image" content="https://YOUR-NAME.github.io/zenten-seiza-puzzle/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning game, quiet and exact like a planetarium console
+   IDEA a planetarium dome you grab and turn, quizzed with the star-figure cards of a sky atlas
+   PICTURE the live all-sky stereographic canvas: every star to 6.5 mag, Milky Way, grid
+   COLOUR night #03050b fixed in both themes, starlight #f4f6ff, figure lines #8ec5ff, rose #ff6f91 for selection and misses, mint #7fe0b0 for hits,
+          gold #ffd27a for the constellation a learning-mode text is about
+   TYPE M PLUS Rounded 1c 300 for counters, 500/700 for labels
+   LAYOUT top bar (pause, count, timer) / sky fills the middle with corner controls / card tray at the bottom; same order on phone */
+:root{color-scheme:dark;--gold:#ffd27a;--bg:#03050b;--bar:#14161c;--bar2:#1c1f27;--ink:#f4f6ff;--dim:#a3abbf;--line:#8ec5ff;--acc:#ff6f91;--ok:#7fe0b0;--edge:#2c313d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;touch-action:manipulation}
+canvas{-webkit-user-drag:none;-webkit-touch-callout:none}
+#app{display:flex;flex-direction:column;height:100%}
+.bar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;background:var(--bar);padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--edge)}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 10px;border:0;border-radius:12px;background:transparent;cursor:pointer}
+.ib:hover{background:#ffffff12}
+.ib:focus-visible,.card:focus-visible,.go:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.ib svg{width:22px;height:22px;fill:currentColor}
+.ib small{font-size:13px;color:var(--dim)}
+.count{text-align:center;line-height:1}
+.count b{display:block;font-weight:300;font-size:34px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.count span{font-size:13px;color:var(--dim)}
+.timer{justify-self:end;display:flex;align-items:center;gap:8px;font-weight:300;font-size:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.timer svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2}
+#sky{flex:1;position:relative;min-height:0;overflow:hidden;background:#050913}
+#mwv{pointer-events:none}
+#sky canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#sky canvas:active{cursor:grabbing}
+.ov{position:absolute;z-index:2}
+.tl{top:10px;left:10px}.tr{top:10px;right:10px}.tc{top:10px;left:50%;transform:translateX(-50%)}
+.br{right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.bl{left:12px;bottom:10px;font-size:13px;color:var(--dim);pointer-events:none;text-shadow:0 0 4px #000}
+.fab{width:52px;height:52px;border-radius:50%;border:1px solid #ffffff2e;background:#0b0f1acc;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.fab:hover{border-color:#ffffff66}
+.fab:disabled{opacity:.35;cursor:default}
+.fab svg{width:24px;height:24px;fill:currentColor}
+.fab.sm{width:44px;height:44px}
+.lbl{display:block;text-align:center;font-size:13px;color:var(--dim);margin-top:2px;text-shadow:0 0 4px #000}
+.panel{position:absolute;top:84px;left:10px;z-index:4;width:min(300px,calc(100% - 20px));background:#11141bf2;border:1px solid var(--edge);border-radius:16px;padding:10px 14px 14px;box-shadow:0 8px 24px #0008}
+.panel[hidden]{display:none}
+.panel h2{font-size:15px;margin:4px 0 6px;font-weight:700}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.seg2 button{min-height:44px;padding:0 6px;border-radius:12px;border:1px solid var(--edge);background:#181c25;cursor:pointer;font-size:14px}
+.seg2 button[aria-pressed=true]{background:#2a5d96;border-color:#4d8ed6}
+.seg2 button:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;font-size:15px;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border-radius:13px;background:#3a4050;position:relative;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:#3f7fc4}
+.sw input:checked::after{left:21px}
+.sw input:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.rng{margin-top:8px;font-size:15px}
+.rng[hidden]{display:none}
+.rng b{font-weight:700}
+.rng small{color:var(--dim);font-size:13px;margin-left:6px}
+input[type=range]{width:100%;height:36px;accent-color:#6fb2ff;margin:0}
+.tray{flex:none;position:relative;background:var(--bar);border-top:1px solid var(--edge);height:calc(198px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+.list{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;touch-action:none;cursor:grab;scrollbar-width:none;padding:0 40px;scroll-padding-inline:40px;overscroll-behavior-x:contain}
+.list::-webkit-scrollbar{display:none}
+.card{flex:none;min-width:156px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:0;background:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:opacity .25s,transform .25s}
+.card span{font-size:13px;padding:0 4px;font-weight:500;white-space:nowrap;letter-spacing:.02em}
+.disc{width:144px;height:144px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1d2433,#0c0f17 70%);border:1px solid #ffffff1f;overflow:hidden}
+.disc canvas{width:144px;height:144px;display:block}
+.card.sel .disc{border:2px solid var(--acc);box-shadow:0 0 0 3px #ff6f9133}
+.card.sel span{color:var(--acc)}
+.card.lift{opacity:.25}
+.card.gone{opacity:0;transform:translateY(-30px)}
+.nav{position:absolute;top:0;bottom:env(safe-area-inset-bottom,0px);width:40px;border:0;cursor:pointer;z-index:2;display:grid;place-items:center;color:#c9cfdc}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5}
+.nav.l{left:0;background:linear-gradient(90deg,var(--bar) 55%,#14161c00)}
+.nav.r{right:0;background:linear-gradient(270deg,var(--bar) 55%,#14161c00)}
+.empty{margin:auto;color:var(--dim);font-size:15px;text-align:center;padding:0 16px}
+.modal{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:#02040acc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal[hidden]{display:none}
+.sheet{width:min(460px,100%);max-height:100%;overflow:auto;background:#10131a;border:1px solid var(--edge);border-radius:20px;padding:22px 22px 20px}
+.sheet h1{font-size:32px;line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+.sheet p{margin:0 0 10px;color:#d6dbe7}
+.sheet ul{margin:0 0 14px;padding-left:1.2em;color:#d6dbe7;font-size:15px}
+.sheet li{margin:4px 0}
+.go{display:block;width:100%;min-height:60px;border:0;border-radius:30px;background:var(--ink);color:#0b0e16;font-size:20px;font-weight:700;cursor:pointer;margin-top:10px}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:-6px -6px 10px}
+.sh h2{font-size:20px;margin:0 0 0 6px}
+.sbk{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 14px 0 6px;border:0;border-radius:22px;background:none;color:var(--line);font-size:16px;cursor:pointer}
+.sbk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4}
+.sbk[hidden]{display:inline-flex;visibility:hidden}
+.howb{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--edge);background:#181c25;font-size:15px;cursor:pointer;margin-left:auto}
+.xb{width:44px;height:44px;border-radius:22px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.xb svg{width:22px;height:22px;stroke:var(--ink);stroke-width:2.2}
+.sbk:hover,.xb:hover{background:#ffffff10}.howb:hover,.mb:hover{border-color:#4a5263}
+.stp h1{margin-bottom:4px}
+#pg1 h1{font-size:clamp(36px,10.5vw,46px);margin:6px 0 8px;letter-spacing:.01em}
+#pg1 .lead{margin-bottom:32px!important;font-size:16px}
+.lead{color:var(--dim)!important;margin:0 0 16px!important}
+.mbs{display:grid;gap:10px}
+.mb{display:block;width:100%;text-align:left;padding:16px 18px;border-radius:18px;border:1px solid var(--edge);background:#161a23;cursor:pointer;color:var(--ink)}
+.mb b{display:block;font-size:21px;font-weight:700}
+.mb span{display:block;margin-top:4px;font-size:14px;line-height:1.6;color:var(--dim)}
+/* mode colours: beginner mint, expert blue, master violet, learning gold */
+.mb[data-m=l]{margin-top:12px}  /* learning sits a little apart from the three puzzle modes */
+.mb[data-m=b]{--mc:#7fe0b0}.mb[data-m=e]{--mc:#8ec5ff}.mb[data-m=m]{--mc:#b9a2ff}.mb[data-m=l]{--mc:#ffd27a}
+.mb[data-m],.mb[data-s]{position:relative;border-color:color-mix(in srgb,var(--mc) 38%,#2c313d);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--mc) 16%,#161a23),#161a23 75%);box-shadow:inset 5px 0 0 var(--mc);padding-left:22px}
+.mb[data-m]:hover,.mb[data-s]:hover{border-color:var(--mc)}
+.mb[data-m] b{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mc)}
+.mb[data-m] span{color:#c3c9d6}
+.lv{font-style:normal;font-size:15px;letter-spacing:2px;color:var(--mc);font-weight:400}
+.lv u{text-decoration:none;opacity:.28}
+.lv.bk svg{width:24px;height:24px;display:block;fill:none;stroke:var(--mc);stroke-width:1.8;stroke-linejoin:round}
+#pg2 h1,#pg3 h1{color:var(--mc,var(--ink))}
+.mb[data-s] b{color:var(--ink)}
+.stp #go{background:var(--mc,var(--ink))}
+.bestbox{border:1px solid color-mix(in srgb,var(--mc,#2c313d) 30%,#2c313d)}
+.cred{margin:16px 0 0!important;text-align:center}
+.credb{min-height:40px;padding:0 16px;border:0;border-radius:20px;background:none;color:var(--line);font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.credb:hover{background:#ffffff10}.credb:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.crd{width:min(560px,100%)}
+.crd h3{font-size:15px;margin:16px 0 4px;color:var(--ink)}
+.crd p,.crd li{font-size:14px!important;line-height:1.7;color:#c9cfdb!important}
+.crd ul{padding-left:1.1em;margin:0 0 6px}
+.crd a{color:var(--line)}
+.made{font-size:13px!important;color:#a3abbf!important;margin:10px 0 0!important;text-align:center}
+.made b{display:block;font-weight:500;letter-spacing:.04em}.made span{display:block}.made i{display:inline-block;font-style:normal;white-space:nowrap}
+.bestbox{background:#161a23;border-radius:18px;padding:20px 16px;text-align:center;margin:8px 0 6px}
+.bestbox span{display:block;font-size:14px;color:var(--dim)}
+.bestbox b{display:block;font-size:44px;font-weight:300;font-variant-numeric:tabular-nums;margin-top:4px}
+.bestbox b.none{font-size:18px;font-weight:500;color:var(--dim);margin-top:8px}
+.rule{font-size:13px!important;color:var(--dim)!important;text-align:center;margin:12px 0 0!important}
+.how{width:min(520px,100%)}
+.stage{width:fit-content;max-width:100%;margin:0 auto;background:#050913;border-radius:16px;overflow:hidden;border:1px solid var(--edge)}
+.stage svg{display:block;aspect-ratio:300/340;height:auto;width:min(100%,calc(min(52vh,440px)*300/340))}
+.cap{min-height:5.4em;margin:12px 2px 6px!important;font-size:15px;line-height:1.7}
+.cap b{display:block;font-size:17px;margin-bottom:2px;color:var(--ink)}
+.hwn{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.hwn button{min-height:52px;border-radius:26px;border:1px solid var(--edge);background:#181c25;cursor:pointer;font-size:16px}
+.hwn button:disabled{opacity:.3;cursor:default}
+.hwn .nx{background:var(--ink);color:#0b0e16;border:0;font-weight:700}
+.hdots{display:flex;gap:6px}.hdots i{width:8px;height:8px;border-radius:50%;background:#353b49}.hdots i.on{background:var(--ink)}
+.mb:focus-visible,.howb:focus-visible,.sbk:focus-visible,.xb:focus-visible,.hwn button:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.go.alt{background:transparent;color:var(--ink);border:1px solid var(--edge)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 16px;text-align:center}
+.stats div{background:#171b24;border-radius:14px;padding:10px 4px}
+.stats b{display:block;font-size:24px;font-weight:300;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats span{font-size:13px;color:var(--dim)}
+.best{font-size:13px;color:var(--dim);text-align:center;margin:10px 0 0}
+.ol{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+#legend{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+#legend[hidden]{display:none}
+#legend i{display:inline-block;width:22px;border-top:2px dotted #9a9aa8}
+#toast{position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:3;padding:8px 16px;border-radius:20px;background:#0b0f1ae6;border:1px solid var(--edge);font-size:15px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+#toast.ok{border-color:var(--ok);color:var(--ok)}
+#toast.ng{border-color:var(--acc);color:var(--acc)}
+#tag{position:fixed;z-index:6;pointer-events:none;padding:3px 10px;border-radius:12px;background:#0b0f1ad9;font-size:14px;transform:translate(-50%,-100%);white-space:nowrap}
+#tag[hidden]{display:none}
+#ovc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
+.tray[hidden]{display:none}
+/* learning mode: reading panel in place of the card tray */
+.lp{--lph:clamp(230px,44vh,440px);flex:none;display:flex;flex-direction:column;background:var(--bar);border-top:1px solid var(--edge);height:calc(var(--lph) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+.lp.big{--lph:74vh}
+.lp[hidden]{display:none}
+.lph{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 4px 12px}
+.tabs{display:flex;gap:2px;background:#0c0f16;border-radius:22px;padding:3px}
+.tabs button{min-height:40px;padding:0 20px;border-radius:20px;border:0;background:none;cursor:pointer;font-size:15px;color:var(--dim)}
+.tabs button[aria-selected=true]{background:#2a5d96;color:var(--ink);font-weight:700}
+.tabs button:focus-visible,.chip:focus-visible,.si:focus-visible,.lk:focus-visible,.bk:focus-visible,.lpf button:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+#lpx svg{transition:transform .2s}.lp.big #lpx svg{transform:rotate(180deg)}
+.lpb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 16px 18px}
+.lpi{max-width:720px;margin:0 auto}
+.lpi h2{font-size:21px;line-height:1.3;margin:4px 0 2px;font-weight:700}
+.lpi h2 small{font-size:14px;font-weight:300;color:var(--dim);margin-left:6px;letter-spacing:.02em}
+.lpi h3{font-size:13px;color:var(--dim);font-weight:700;margin:16px 0 4px;letter-spacing:.06em}
+.lpi p{margin:0 0 8px;font-size:15px;line-height:1.85;color:#e1e5ef}
+.lpi ul{margin:0 0 8px;padding-left:1.15em}
+.lpi li{font-size:15px;line-height:1.75;color:#e1e5ef;margin:5px 0}
+.lpi li::marker{color:var(--gold)}
+.lpi ul.see{list-style:none;padding-left:0}
+.see li{display:flex;align-items:flex-start;gap:8px}
+.see li>span{flex:1}
+.see li>s{flex:none;width:24px;text-align:center;text-decoration:none;color:var(--gold);line-height:1.75}
+.ob{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-top:1px;border-radius:13px;border:1.5px solid var(--gold);background:none;color:var(--gold);font:700 12px/1 "M PLUS Rounded 1c",sans-serif;cursor:pointer;padding:0;font-variant-numeric:tabular-nums}
+.ob.on{background:var(--gold);color:#10131a}
+.ob:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.obn{border:0;background:none;padding:0;font:inherit;color:#ffe3a6;cursor:pointer;text-align:left;text-decoration:underline dotted;text-underline-offset:4px}
+.lpi .note{font-size:13px;line-height:1.7;color:var(--dim)}
+.lpi .lead{font-size:14px;color:var(--dim);margin:2px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--edge);background:#181c25;cursor:pointer;font-size:14px}
+.chip:hover{border-color:#4a5263}
+.lk{display:inline;border:0;background:none;padding:0;margin:0;color:var(--line);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;line-height:inherit}
+.bk{display:inline-flex;align-items:center;min-height:40px;padding:0 12px 0 6px;margin-left:-6px;border:0;border-radius:20px;background:none;cursor:pointer;font-size:14px;color:var(--line)}
+.bk:hover{background:#ffffff10}
+.si{display:grid;grid-template-columns:2.4em 1fr;align-items:baseline;gap:0 6px;width:100%;text-align:left;padding:10px 6px;border:0;border-bottom:1px solid #ffffff12;background:none;cursor:pointer;color:inherit}
+.si:hover{background:#ffffff08}
+.si b{grid-row:span 2;font-weight:300;font-size:22px;color:var(--dim);font-variant-numeric:tabular-nums}
+.si span{font-size:16px;font-weight:500}
+.si small{font-size:13px;color:var(--dim);line-height:1.5}
+.dots{display:flex;gap:6px;margin:8px 0 12px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#353b49}
+.dots i.was{background:#8c7748}.dots i.on{background:var(--gold)}
+.scl{font-weight:700;color:var(--gold);font-size:17px!important;margin:0 0 4px!important}
+.scl small{font-weight:500;color:var(--dim);font-size:13px;margin-left:6px}
+.subt{color:var(--dim)!important;font-size:14px!important;margin:0!important}
+.src{font-size:13px!important;color:var(--dim)!important;margin-top:10px!important}
+.lpf{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--edge)}
+.lpf[hidden]{display:none}
+.lpf button{min-height:46px;border-radius:23px;border:1px solid var(--edge);background:#181c25;cursor:pointer;font-size:15px}
+.lpf button:disabled{opacity:.35;cursor:default}
+.lpf .nx{background:var(--ink);color:#0b0e16;font-weight:700;border:0}
+.lpf span{font-size:13px;color:var(--dim);text-align:center;white-space:nowrap}
+#app.learn .timer,#app.learn .ov.tr{visibility:hidden}
+.sw i.pre{font-style:normal}#app.learn .sw i.pre{display:none}
+@media (min-width:640px) and (min-aspect-ratio:4/3){
+  #app.learn{display:grid;grid-template-columns:minmax(0,1fr) min(460px,42vw);grid-template-rows:auto minmax(0,1fr)}
+  #app.learn .bar{grid-column:1/-1}
+  #app.learn #sky{grid-column:1;grid-row:2}
+  #app.learn .lp{grid-column:2;grid-row:2;height:auto;border-top:0;border-left:1px solid var(--edge)}
+  #app.learn #lpx{display:none}}
+/* how-to animations: one looping scene per step (finger, card, ghost figure...) */
+.hw .f circle{fill:rgba(255,255,255,.22);stroke:#fff;stroke-width:1.6}
+.hw text{font-family:"M PLUS Rounded 1c",sans-serif}
+.hw-pan .sky{animation:hwPan 5s ease-in-out infinite}
+@keyframes hwPan{0%,10%{transform:translate(0,0)}45%,55%{transform:translate(-48px,16px)}90%,100%{transform:translate(0,0)}}
+.hw-pan .f{animation:hwPanF 5s ease-in-out infinite}
+@keyframes hwPanF{0%{transform:translate(215px,140px);opacity:0}6%,10%{transform:translate(215px,140px);opacity:1}45%,55%{transform:translate(167px,156px);opacity:1}90%{transform:translate(215px,140px);opacity:1}96%,100%{transform:translate(215px,140px);opacity:0}}
+.hw-drag .c2 circle.d,.hw-assist .c2 circle.d{animation:hwSel 5s infinite}
+@keyframes hwSel{0%,12%{stroke:#2c313d}14%,100%{stroke:#ff6f91}}
+.hw-drag .gh{animation:hwDragG 5s ease-in-out infinite}
+@keyframes hwDragG{0%,14%{transform:translate(150px,295px) scale(.5);opacity:0}18%{transform:translate(150px,286px) scale(.56);opacity:1}62%,100%{transform:translate(188px,128px) scale(1);opacity:1}}
+.hw-drag .f{animation:hwDragF 5s ease-in-out infinite}
+@keyframes hwDragF{0%{transform:translate(150px,312px);opacity:0}8%,14%{transform:translate(150px,312px);opacity:1}18%{transform:translate(150px,308px)}62%,100%{transform:translate(188px,150px);opacity:1}}
+.hw-drop .gh{animation:hwDropG 5s ease-in-out infinite}
+@keyframes hwDropG{0%{transform:translate(188px,128px)}32%,100%{transform:translate(170px,110px)}}
+.hw-drop .f{animation:hwDropF 5s ease-in-out infinite}
+@keyframes hwDropF{0%{transform:translate(188px,150px);opacity:1}32%{transform:translate(170px,132px);opacity:1}42%,100%{transform:translate(170px,132px);opacity:0}}
+.hw-drop .gh polyline{animation:hwOk 5s infinite}
+@keyframes hwOk{0%,40%{stroke:rgba(255,255,255,.55);stroke-width:1.6}46%,100%{stroke:#7fe0b0;stroke-width:2.6}}
+.hw-drop .rp{animation:hwRip 5s ease-out infinite}
+@keyframes hwRip{0%,42%{transform:translate(170px,110px) scale(.6);opacity:0}48%{opacity:.9}80%,100%{transform:translate(170px,110px) scale(2.6);opacity:0}}
+.hw-drop .okt{animation:hwFade 5s infinite}
+@keyframes hwFade{0%,44%{opacity:0}52%,100%{opacity:1}}
+.hw-drop .c2{animation:hwGone 5s infinite}
+@keyframes hwGone{0%,44%{opacity:1}54%,100%{opacity:0}}
+.hw-assist .f{animation:hwAsF 5.5s ease-in-out infinite}
+@keyframes hwAsF{0%{transform:translate(150px,300px) scale(1);opacity:0}6%,9%{transform:translate(150px,300px) scale(1);opacity:1}12%{transform:translate(150px,300px) scale(.75)}15%,22%{transform:translate(150px,300px) scale(1)}42%{transform:translate(268px,30px) scale(1)}45%{transform:translate(268px,30px) scale(.75)}48%{transform:translate(268px,30px) scale(1);opacity:1}56%,100%{transform:translate(268px,30px) scale(1);opacity:0}}
+.hw-assist .abc{animation:hwAb 5.5s infinite}
+@keyframes hwAb{0%,44%{stroke:#2c313d}46%,70%{stroke:#ff6f91}80%,100%{stroke:#2c313d}}
+.hw-assist .bd{animation:hwBd 5.5s infinite}
+@keyframes hwBd{0%,47%{opacity:0}53%{opacity:1}63%{opacity:.25}73%{opacity:1}83%{opacity:.25}93%,100%{opacity:1}}
+.hw-assist .p30{animation:hwFade 5.5s infinite}
+.hw-clear .ct{transform-box:fill-box;transform-origin:center;animation:hwPop 5s ease-out infinite}
+@keyframes hwPop{0%,12%{opacity:0;transform:scale(.7)}26%,100%{opacity:1;transform:scale(1)}}
+.hw-clear .tw{animation:hwTw 1.6s ease-in-out infinite alternate}
+@keyframes hwTw{from{opacity:.3}to{opacity:1}}
+.hw-learn .f{animation:hwLnF 5.5s ease-in-out infinite}
+@keyframes hwLnF{0%{transform:translate(215px,170px) scale(1);opacity:0}8%{opacity:1}18%{transform:translate(170px,112px) scale(1)}21%{transform:translate(170px,112px) scale(.75)}24%{transform:translate(170px,112px) scale(1);opacity:1}32%,100%{transform:translate(170px,112px) scale(1);opacity:0}}
+.hw-learn .tl{animation:hwGold 5.5s infinite}
+@keyframes hwGold{0%,22%{stroke:rgba(142,197,255,.6);stroke-width:1.4}26%,100%{stroke:#ffd27a;stroke-width:2.6}}
+.hw-learn .bd{animation:hwFade2 5.5s infinite}
+@keyframes hwFade2{0%,24%{opacity:0}30%,100%{opacity:1}}
+.hw-learn .pn{animation:hwPn 5.5s ease-out infinite}
+@keyframes hwPn{0%,24%{transform:translateY(150px)}38%,100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.hw *{animation-play-state:paused!important;animation-delay:-3.2s!important}}
+@media (max-width:420px){.count b{font-size:28px}.timer{font-size:24px}.timer svg{width:22px;height:22px}.card{min-width:142px}.disc,.disc canvas{width:132px;height:132px}.tray{height:calc(184px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.card,#toast,.sw input::after{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <div><button class="ib" id="bp" aria-label="ポーズ"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg><small>ポーズ</small></button></div>
+    <div class="count"><b id="cnt">00/88</b><span id="sub">ミス 0 ・ アシスト 0</span></div>
+    <div class="timer" aria-label="経過時間"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 3"/></svg><span id="tm">0"00</span></div>
+  </header>
+  <main id="sky">
+    <canvas id="mwv" aria-hidden="true"></canvas>
+    <canvas id="c" aria-label="全天の星空。ドラッグで回転、ピンチで拡大"></canvas>
+    <div id="load">星のデータを読み込み中…</div>
+    <div class="ov tl"><button class="fab" id="bd" aria-label="表示設定" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-2.3a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg></button><span class="lbl">表示</span></div>
+    <div class="ov tr"><button class="fab" id="ba" aria-label="アシスト"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.2 16h-2.4v-2.4h2.4V18zm2.5-7.8c-.5.8-1.3 1.3-1.9 1.8-.6.5-.7.8-.7 1.6h-2.4c0-1.5.4-2.2 1.3-3 .7-.6 1.5-1 1.5-2 0-.8-.6-1.4-1.5-1.4s-1.6.6-1.7 1.6H8c.1-2.3 1.8-3.8 4.1-3.8 2.4 0 4 1.4 4 3.4 0 .7-.2 1.3-.4 1.8z"/></svg></button><span class="lbl">アシスト</span></div>
+    <div class="ov br"><button class="fab sm" id="zi" aria-label="拡大"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button><button class="fab sm" id="zo" aria-label="縮小"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button></div>
+    <div class="ov bl"><div id="legend" hidden><i></i>出題されない星座</div><div id="pos"></div></div>
+    <div id="toast" role="status"></div>
+    <div class="panel" id="panel" hidden>
+      <h2>表示</h2>
+      <label class="sw" for="o-lines"><span><i class="pre">当てはめた</i>星座の線</span><input type="checkbox" id="o-lines" checked></label>
+      <label class="sw" for="o-names"><span><i class="pre">当てはめた</i>星座の名前</span><input type="checkbox" id="o-names" checked></label>
+      <label class="sw" for="o-bnd"><span><i class="pre">当てはめた</i>星座の境界</span><input type="checkbox" id="o-bnd"></label>
+      <label class="sw" for="o-grid">赤経・赤緯の線<input type="checkbox" id="o-grid" checked></label>
+      <label class="sw" for="o-ecl">黄道<input type="checkbox" id="o-ecl" checked></label>
+      <label class="sw" for="o-mw">天の川<input type="checkbox" id="o-mw" checked></label>
+      <div class="rng" id="rngbox"><label for="o-lim">見える星の限界 <b id="limv">6.5</b>等<small id="limn"></small></label><input type="range" id="o-lim" min="3" max="6.5" step="0.5" value="6.5"></div>
+    </div>
+  </main>
+  <footer class="tray">
+    <button class="nav l" id="tl" aria-label="前のカード"><svg viewBox="0 0 24 24"><path d="M12 5l-7 7 7 7M19 5l-7 7 7 7"/></svg></button>
+    <div class="list" id="list"></div>
+    <button class="nav r" id="trr" aria-label="次のカード"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>
+  </footer>
+  <section class="lp" id="lp" hidden aria-label="学習">
+    <div class="lph">
+      <div class="tabs" role="tablist"><button role="tab" data-t="c" aria-selected="true">星座</button><button role="tab" data-t="s" aria-selected="false">シナリオ</button></div>
+      <button class="ib" id="lpx" aria-label="広げる"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+    </div>
+    <div class="lpb" id="lpb" role="tabpanel"></div>
+    <div class="lpf" id="lpf" hidden><button id="lprev">‹ 前へ</button><span id="lpos"></span><button class="nx" id="lnext">次へ ›</button></div>
+  </section>
+</div>
+<div id="tag" hidden></div>
+<canvas id="ovc" aria-hidden="true"></canvas>
+
+<div class="modal" id="mstart">
+  <div class="sheet stp">
+    <div class="sh"><button class="sbk" id="sback" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>もどる</button><button class="howb" id="howb">遊び方</button></div>
+    <section id="pg1">
+      <h1>全天 星座パズル</h1>
+      <p class="lead">本物の星空に、星座を当てはめよう</p>
+      <div class="mbs" id="mbs">
+        <button class="mb" data-m="b"><b>ビギナー<i class="lv" aria-label="むずかしさ 1">★<u>★★</u></i></b><span>星座の星だけを表示。空にもカードにも星座線があります</span></button>
+        <button class="mb" data-m="e"><b>エキスパート<i class="lv" aria-label="むずかしさ 2">★★<u>★</u></i></b><span>星座の星だけを表示。星座線はありません</span></button>
+        <button class="mb" data-m="m"><b>マスター<i class="lv" aria-label="むずかしさ 3">★★★</i></b><span>6等までのすべての星（約5,000個）から探します。88星座</span></button>
+        <button class="mb" data-m="l"><b>学習<i class="lv bk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z M12 6v13.5"/></svg></i></b><span>パズルはお休み。星座の物語や天体の場所を、空をめぐりながら学べます</span></button>
+      </div>
+      <p class="cred"><button class="credb" id="credb">クレジット・ライセンス</button></p>
+      <p class="made"><b>Ver 1.1</b><span><i>Made by</i> <i>YUNOMA &amp; Claude Opus 5.5</i></span></p>
+    </section>
+    <section id="pg2" hidden>
+      <h1 id="p2t">ビギナー</h1>
+      <p class="lead">星座の数をえらぶ</p>
+      <div class="mbs" id="sbs">
+        <button class="mb" data-s="48"><b>48星座</b><span>古代ギリシャのトレミーの48星座。アルゴ座は りゅうこつ・とも・ほ座 をまとめて1枚。ほかの星座は灰色の点線で表示</span></button>
+        <button class="mb" data-s="88"><b>88星座</b><span>現在の全88星座</span></button>
+      </div>
+    </section>
+    <section id="pg3" hidden>
+      <h1 id="p3t">ビギナー</h1>
+      <p class="lead" id="p3s">88星座</p>
+      <div class="bestbox"><span>これまでの最速タイム</span><b id="bestv">—</b></div>
+      <button class="go" id="go">スタート</button>
+      <p class="rule">アシストを使うと1回につき30秒加算されます</p>
+    </section>
+  </div>
+</div>
+<div class="modal" id="mcred" hidden>
+  <div class="sheet crd" role="dialog" aria-labelledby="crt">
+    <div class="sh"><h2 id="crt">クレジット・ライセンス</h2><button class="xb" id="crx" aria-label="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p><b>全天 星座パズル</b> Ver 1.1<br>Made by YUNOMA &amp; Claude Opus 5.5</p>
+    <h3>このアプリ</h3>
+    <ul><li>プログラム：MIT License</li><li>学習モードの文章：CC BY 4.0</li><li>データファイル skydata.json：CC BY-SA 2.0（星座線を含むため）</li></ul>
+    <h3>星座線</h3>
+    <p>Sky &amp; Telescope 誌の星座図の線（IAU星座図の線）。Stellarium のスカイカルチャー「modern_st」（Paul Krizak、Jonathan E. Piskor、G. Zotti 拡張）より。<a href="https://creativecommons.org/licenses/by-sa/2.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 2.0</a><br>けんびきょう座とテーブルさん座は S&amp;T に線がないため、d3-celestial の線（IAU星座図をもとにしたもの）を使っています。</p>
+    <h3>星・星の記号・天の川・星座の境界・天体の位置</h3>
+    <p><a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a>（© 2015 Olaf Frohn、BSD 3-Clause License）のデータを使用。元のデータは次のとおりです。</p>
+    <ul><li>星：XHIP: An Extended Hipparcos Compilation（Anderson &amp; Francis 2012）</li><li>星名・記号：HD-DM-GC-HR-HIP-Bayer-Flamsteed Cross Index（Kostjuk 2002）ほか</li><li>星座の境界：Catalogue of Constellation Boundary Data（Davenhall &amp; Leggett 1989）</li><li>天の川の輪郭：Milky Way Outline Catalog（Jose R. Vieira）</li><li>メシエ天体：Messier Objects with Data（H. Frommert / SEDS）</li><li>星雲・星団：Saguaro Astronomy Club Database 8.1</li></ul>
+    <h3>プログラム部品・フォント</h3>
+    <ul><li>d3-geo、d3-array、internmap（© Mike Bostock、ISC License）</li><li>フォント：M PLUS Rounded 1c（SIL Open Font License 1.1、Google Fonts から読み込み）</li></ul>
+    <h3>神話の典拠</h3>
+    <p>アラトス『ファイノメナ』、偽エラトステネス『星座物語（カタステリスモイ）』、ヒュギヌス『天文詩』、オウィディウス『変身物語』『祭暦』、アポロドーロス『ギリシア神話（ビブリオテーケー）』ほか。神話は文献にある筋だけを使っています。距離や年代などの数値はおおよその値です。</p>
+  </div>
+</div>
+<div class="modal" id="mhow" hidden>
+  <div class="sheet how" role="dialog" aria-labelledby="hwt">
+    <div class="sh"><h2 id="hwt">遊び方</h2><button class="xb" id="hwx" aria-label="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="stage" id="hws"></div>
+    <p class="cap"><b id="hwh"></b><span id="hwc"></span></p>
+    <div class="hwn"><button id="hwp">‹ 前へ</button><div class="hdots" id="hwd" aria-hidden="true"></div><button class="nx" id="hwn">次へ ›</button></div>
+  </div>
+</div>
+<div class="modal" id="mpause" hidden>
+  <div class="sheet">
+    <h1 id="ptitle">ポーズ中</h1>
+    <p id="pinfo"></p>
+    <button class="go" id="resume">つづける</button>
+    <button class="go alt" id="restart">メインメニューへ</button>
+  </div>
+</div>
+<div class="modal" id="mdone" hidden>
+  <div class="sheet">
+    <h1 id="dtitle">全88星座、完成</h1>
+    <div class="stats"><div><b id="rt">0"00</b><span>タイム</span></div><div><b id="ra">0</b><span>アシスト</span></div></div>
+    <p class="best" id="rbest"></p>
+    <button class="go" id="again">もう一度</button>
+    <button class="go alt" id="view">学習モードでながめる</button>
+  </div>
+</div>
+
+<script src="d3geo.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const rad=Math.PI/180,deg=180/Math.PI;
+const CLIP=150,COSC=Math.cos(CLIP*rad),VIS=COSC+.03;
+const FMIN=7.5,FDEF=40,SMAX=90,CMAX=75; // SMAX: widest field across the short side (deg); CMAX: farthest sky point shown, at the screen corners (deg from centre)
+const JUDGE={px:24,f:.3};  // drop tolerance: within max(24px, 30% of the figure radius) of the true spot (the old ふつう, now used by every mode)
+// Ptolemy's 48; Argo Navis is one card made from today's Car+Pup+Vel
+const P48=['UMi','UMa','Dra','Cep','Boo','CrB','Her','Lyr','Cyg','Cas','Per','Aur','Oph','Ser','Sge','Aql','Del','Equ','Peg','And','Tri','Ari','Tau','Gem','Cnc','Leo','Vir','Lib','Sco','Sgr','Cap','Aqr','Psc','Cet','Ori','Eri','Lep','CMa','CMi','Arg','Hya','Crt','Crv','Cen','Lup','Ara','CrA','PsA'],ARGO=['Car','Pup','Vel'];
+const MDESC={b:'星座の星だけを表示。空にもカードにも星座線あり',e:'星座の星だけを表示。星座線なし',m:'6等までのすべての星（約5,000個）。星座線なし。88星座・判定きびしめ',
+  l:'パズルはお休み。空の星座をタップすると物語と見どころが読めます。シナリオでは、神話や歴史にそって空が星座から星座へめぐります'};
+const COLS=['#b4c5ff','#d9e1ff','#f8f8ff','#fff4e4','#ffe0c0','#ffcb9e'],COLF=['#d2dbff','#e3e8ff','#f3f4fa','#f6f1e9','#f5e8da','#f3e0cc'];
+const sky=$('#sky'),cv=$('#c'),ctx=cv.getContext('2d'),list=$('#list');
+const mwc=$('#mwv'),mx=mwc.getContext('2d'),ovc=$('#ovc'),octx=ovc.getContext('2d');
+const proj=d3.geoStereographic().reflectX(true).clipAngle(CLIP).precision(.8);
+const path0=d3.geoPath(proj,ctx),path=g=>{try{path0(g)}catch(e){/* d3's circle clip can throw when a vertex lies exactly on the clip edge (e.g. centre at dec +30.000, equator at 150°); skip that shape for this frame */}};
+let W=1,H=1,DPR=1,fr=FDEF,K=1,TX=0,TY=0;
+let m00=1,m01=0,m02=0,m10=0,m11=1,m12=0,m20=0,m21=0,m22=1;
+let N=0,SX,SY,SZ,SM,ALL=null,FIG=null,cons=[],byId={},MW=null,eclV=null,gridL=null,ready=false,mwOn=false,avoidT=0,avoid=[];
+const st={placed:new Set(),order:[],ids:[],nonT:new Set(),mode:'b',set:88,asst:0,pen:0,acc:0,t0:0,run:false,pause:false,sel:null,done:false};
+const pick={mode:'b',set:88};
+const opt={lines:true,names:true,bnd:false,grid:true,ecl:true,mw:true,eq:true,lim:6.5};
+const MLIM=6;  // master always shows the stars to 6.0 mag (about 5,000); the limit slider is for the learning mode only
+const fx=[];let drag=null,pd=null,need=true,sprites=[];
+// learning mode: tab c = constellation notes, s = scenarios; hot = what the text is about now, warm = scenario stops already passed
+const L={on:false,data:null,tab:'c',sel:null,ob:null,scn:null,pg:0,big:false,hot:new Set(),warm:new Set(),inScn:{}};
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cart=([l,p])=>{l*=rad;p*=rad;const c=Math.cos(p);return[c*Math.cos(l),c*Math.sin(l),Math.sin(p)]};
+const toLL=v=>[Math.atan2(v[1],v[0])*deg,Math.asin(clamp(v[2],-1,1))*deg];
+function updM(){const r=d3.geoRotation(proj.rotate()),a=cart(r([0,0])),b=cart(r([90,0])),c=cart(r([0,90]));
+  m00=a[0];m10=a[1];m20=a[2];m01=b[0];m11=b[1];m21=b[2];m02=c[0];m12=c[1];m22=c[2]}
+const Q={x:0,y:0,w:0};
+function P(x,y,z,o=Q){const wx=m00*x+m01*y+m02*z,wy=m10*x+m11*y+m12*z,wz=m20*x+m21*y+m22*z,d=1+wx;o.x=TX-K*wy/d;o.y=TY-K*wz/d;o.w=wx;return o}
+// ---------- view: a turntable like three.js OrbitControls, celestial north always up ----------
+// The whole view state is the centre RA `view.lam`, Dec `view.th` (degrees) and the field `fr` (half the short-side field; fov = 2·fr).
+// A drag of (dx, dy) screen px adds dx/s to lam and dy/s to th, s = px per radian at the centre (K/2 for this stereographic map).
+// No 1/cos(th): near a pole a sideways drag turns the view about the pole instead of spinning it. th stops at ±90°.
+// lam is kept as state and never read back from the projection (it is undefined at a pole).
+const view={lam:80,th:8};
+function setView(lam,th){view.lam=((lam%360)+540)%360-180;view.th=clamp(th,-90,90);proj.rotate([-view.lam,-view.th,0]);updM();need=true}
+const setRot=r=>setView(-r[0],-r[1]);  // d3 rotation [λ, φ] = [-lam, -th]
+const pxRad=()=>K/2;
+function dragBy(dx,dy){const s=pxRad();setView(view.lam+dx/s*deg,view.th+dy/s*deg)}
+// widest zoom: short side at most SMAX, and the screen corners no farther than CMAX from the centre (keeps edge stretch ≤1.6× on any screen shape)
+const fmax=()=>Math.min(SMAX/2,2*Math.atan(Math.min(W,H)/Math.hypot(W,H)*Math.tan(CMAX/2*rad))*deg);
+let zoD=null,ziD=null;
+function scaleK(){fr=clamp(fr,FMIN,fmax());const a=fr>=fmax()-.01,b=fr<=FMIN+.01;if(a!==zoD){zoD=a;$('#zo').disabled=a}if(b!==ziD){ziD=b;$('#zi').disabled=b}K=Math.min(W,H)/2/Math.tan(fr/2*rad);TX=W/2;TY=H/2;proj.scale(K).translate([TX,TY]);updM();need=true}
+const zoomBy=k=>{fr*=k;scaleK()};  // fov *= k about the centre
+
+function resize(){const r=sky.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DPR=Math.min(window.devicePixelRatio||1,2.5);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);mwc.width=Math.ceil(W/4);mwc.height=Math.ceil(H/4);avoidT=0;scaleK()}
+const skyObs=new ResizeObserver(resize);skyObs.observe(sky);
+function sizeOv(){ovc.width=Math.round(innerWidth*DPR);ovc.height=Math.round(innerHeight*DPR);need=true}
+window.addEventListener('resize',sizeOv);sizeOv();
+
+function makeSprites(){sprites=COLS.map(c=>{const s=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,c);gr.addColorStop(.18,c+'aa');gr.addColorStop(.45,c+'22');gr.addColorStop(1,c+'00');g.fillStyle=gr;g.fillRect(0,0,64,64);return s})}
+
+// a star set: unit vectors, magnitudes, and draw buckets by magnitude and colour (brightest last)
+function starSet(xs,ys,zs,ms,bvs){const n=ms.length,bk=[...Array(96)].map(()=>[]);
+  for(let i=0;i<n;i++){const m=ms[i],bv=bvs[i],mb=clamp(Math.floor((m+1.5)/.5),0,15),cb=bv<-.1?0:bv<.15?1:bv<.45?2:bv<.8?3:bv<1.25?4:5;bk[mb*6+cb].push(i)}
+  return{X:xs,Y:ys,Z:zs,M:ms,BK:bk.map((a,i)=>({idx:Int32Array.from(a),m:-1.5+Math.floor(i/6)*.5+.25,c:i%6})).filter(b=>b.idx.length).reverse()}}
+function init(d){
+  const bin=atob(d.stars),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  const dv=new DataView(u8.buffer);N=d.nstars;SX=new Float32Array(N);SY=new Float32Array(N);SZ=new Float32Array(N);SM=new Float32Array(N);const SB=new Float32Array(N);
+  for(let i=0;i<N;i++){const lon=dv.getInt16(i*8,true)/100,lat=dv.getInt16(i*8+2,true)/100,v=cart([lon,lat]);
+    SX[i]=v[0];SY[i]=v[1];SZ[i]=v[2];SM[i]=dv.getInt16(i*8+4,true)/100;SB[i]=dv.getInt16(i*8+6,true)/100}
+  {const u=new Map();for(const c of d.cons)for(const f of c.fig)u.set(f[0]+','+f[1],f);const a=[...u.values()],v=a.map(f=>cart(f));
+    FIG=starSet(Float32Array.from(v,x=>x[0]),Float32Array.from(v,x=>x[1]),Float32Array.from(v,x=>x[2]),Float32Array.from(a,f=>f[2]),Float32Array.from(a,f=>f[3]));
+    // every card star must exist in the full sky too, including figure stars just below the 6.5 cut
+    const ex=a.filter(f=>f[2]>6.5),ev=ex.map(f=>cart(f)),cat=(A,B)=>{const o=new Float32Array(A.length+B.length);o.set(A);o.set(B,A.length);return o};
+    ALL=starSet(cat(SX,ev.map(x=>x[0])),cat(SY,ev.map(x=>x[1])),cat(SZ,ev.map(x=>x[2])),cat(SM,ex.map(f=>f[2])),cat(SB,ex.map(f=>f[3])))}
+  {const parts=d.cons.filter(c=>ARGO.includes(c.id)),u=new Map();parts.forEach(c=>c.fig.forEach(f=>u.set(f[0]+','+f[1],f)));
+    byId.Arg=prepCon({id:'Arg',ja:'アルゴ座',fig:[...u.values()],lines:parts.flatMap(c=>c.lines),bounds:parts.flatMap(c=>c.bounds)})}
+  cons=d.cons.map(prepCon);cons.forEach(c=>byId[c.id]=c);
+  {const p=d.mwp,n=p.length/3,lv=[[],[],[],[],[]];for(let i=0;i<n;i++){const v=cart([p[i*3],p[i*3+1]]);lv[p[i*3+2]-1].push(v[0],v[1],v[2])}const spr=document.createElement('canvas');spr.width=spr.height=32;const sg=spr.getContext('2d'),gr=sg.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(165,180,255,1)');gr.addColorStop(.5,'rgba(165,180,255,.45)');gr.addColorStop(1,'rgba(165,180,255,0)');sg.fillStyle=gr;sg.fillRect(0,0,32,32);
+    MW={sp:d.mwsp*rad,spr,lv:lv.map(a=>Float32Array.from(a))}}
+  // grid, equator and ecliptic as unit-vector vertex lists (1° apart), projected by P each frame instead of going through d3's
+  // adaptive resampling; meridians stop at ±80° except every 6h, as d3's graticule did
+  const vl=(f,a0,a1)=>{const n=Math.round(a1-a0),o=new Float64Array((n+1)*3);for(let i=0;i<=n;i++){const v=f(a0+i);o[i*3]=v[0];o[i*3+1]=v[1];o[i*3+2]=v[2]}return o};
+  gridL=[];for(let h=0;h<24;h++){const e=h%6?80:89.5;gridL.push({t:h+'h',v:vl(b=>cart([h*15,b]),-e,e)})}
+  for(let d=-80;d<=80;d+=10)gridL.push({t:(d>0?'+':d<0?'−':'')+Math.abs(d)+'°',eq:d===0,v:vl(l=>cart([l,d]),-180,180)});
+  for(const g of gridL)g.px=new Float32Array(g.v.length/3*2);
+  const e=23.4393*rad;eclV=vl(L=>{L*=rad;return[Math.cos(L),Math.sin(L)*Math.cos(e),Math.sin(L)*Math.sin(e)]},0,360);
+  makeSprites();limCount();ready=true;$('#load').remove();need=true}
+
+function prepCon(d){
+  const fig=d.fig.map(([lon,lat,m,bv])=>{const v=cart([lon,lat]);return{x:v[0],y:v[1],z:v[2],m,bv,lon,lat,lx:0,ly:0}});
+  let s=[0,0,0];fig.forEach(f=>{s[0]+=f.x;s[1]+=f.y;s[2]+=f.z});let n=Math.hypot(...s),c=s.map(v=>v/n);
+  const lp=d3.geoStereographic().reflectX(true).scale(1).translate([0,0]);
+  for(let it=0;it<4;it++){const ll=toLL(c);lp.rotate([-ll[0],-ll[1]]);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    fig.forEach(f=>{const p=lp([f.lon,f.lat]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+    if(it<3)c=cart(lp.invert([(x0+x1)/2,(y0+y1)/2]))}
+  let R=0;fig.forEach(f=>{const p=lp([f.lon,f.lat]);f.lx=p[0];f.ly=p[1];R=Math.max(R,Math.hypot(p[0],p[1]))});
+  const cd=Math.hypot(c[0],c[1])||1e-6,nt=[-c[2]*c[0]/cd,-c[2]*c[1]/cd,cd],cn=c.map((v,i)=>v+.02*nt[i]),nl=Math.hypot(...cn);
+  fig.sort((a,b)=>b.m-a.m);const at=new Map(fig.map((f,i)=>[f.lon+','+f.lat,i]));
+  // IAU boundary as a spherical polygon (rings turned so each encloses the small side) for "which constellation did I tap"
+  const bv=d.bounds.flat().map(r=>{const o=new Float64Array(r.length*3);r.forEach((p,i)=>{const v=cart(p);o[i*3]=v[0];o[i*3+1]=v[1];o[i*3+2]=v[2]});return o});
+  const poly={type:'MultiPolygon',coordinates:d.bounds.map(pg=>pg.map(r=>d3.geoArea({type:'Polygon',coordinates:[r]})>2*Math.PI?r.slice().reverse():r))};
+  return{id:d.id,ja:d.ja,fig,R,c,cn:cn.map(v=>v/nl),th:0,cv:null,tk:'',poly,bv,
+    lines:d.lines.map(seg=>seg.map(p=>cart(p))),li:d.lines.map(seg=>seg.map(p=>at.get(p[0]+','+p[1]))),bnd:{type:'MultiLineString',coordinates:d.bounds.flat()}}}
+
+// a card shows exactly the figure stars the sky shows (master: those within the brightness limit)
+function getThumb(c){const wl=st.mode==='b',lim=99,key=wl+'|'+lim;if(c.tk!==key){c.tk=key;c.cv=thumb(c,wl,lim);c.thw=null}return c.cv}
+function refreshThumbs(){for(const el of list.querySelectorAll('.card')){const c=byId[el.dataset.id],old=c.cv,cv=getThumb(c);if(cv!==old)el.querySelector('.disc').replaceChildren(cv)}need=true}
+function thumb(o,withLines,lim=99){const S=96,Z=1.5,k=2,c=document.createElement('canvas');c.width=c.height=Math.round(S*Z*k);const g=c.getContext('2d');g.scale(k*Z,k*Z);
+  const sc=(S/2-10)/o.R,fs=o.fig.filter(f=>f.m<=lim),rr=m=>clamp(1.3+.62*(5.3-m),1.3,5);
+  // shrink all dots of this card until the closest pair no longer touches (keeps the star count readable)
+  let s=1;for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++)s=Math.min(s,(Math.hypot(fs[i].lx-fs[j].lx,fs[i].ly-fs[j].ly)*sc-1.2)/(rr(fs[i].m)+rr(fs[j].m)));
+  s=clamp(s,.32,1);
+  if(withLines){g.strokeStyle='rgba(150,195,255,.8)';g.lineWidth=1.3;g.lineJoin='round';g.beginPath();
+    for(const seg of o.li)seg.forEach((i,j)=>{const f=o.fig[i],x=S/2+f.lx*sc,y=S/2+f.ly*sc;j?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+  for(const f of fs){const x=S/2+f.lx*sc,y=S/2+f.ly*sc,r=Math.max(.6,rr(f.m)*s);
+    if(f.m<2&&s>.6){const gr=g.createRadialGradient(x,y,0,x,y,r*3);gr.addColorStop(0,'#ffffffaa');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(x-r*3,y-r*3,r*6,r*6)}
+    if(f.m<1.5&&s>.6){g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(x-r*2.4,y);g.lineTo(x+r*2.4,y);g.moveTo(x,y-r*2.4);g.lineTo(x,y+r*2.4);g.stroke()}
+    g.fillStyle='#0c0f17';g.beginPath();g.arc(x,y,r+.8,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  return c}
+
+// ---------- drawing ----------
+const starR=m=>Math.min(5.2,.4*Math.pow(1.4,6.5-m));
+function draw(now){
+  // the sphere's edge (150° out) is never on screen (corners stop at 90°), so the night colour is the #sky background.
+  // The Milky Way is drawn into its own quarter-resolution canvas under this one; the compositor scales it up.
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+  if(!ready)return;
+  if(opt.mw){const sw=mwc.width/W,zmin=7.5*sw;mx.setTransform(1,0,0,1,0,0);mx.clearRect(0,0,mwc.width,mwc.height);
+    MW.lv.forEach((a,l)=>{mx.globalAlpha=.05+.025*l;for(let i=0;i<a.length;i+=3){P(a[i],a[i+1],a[i+2]);if(Q.w<VIS)continue;
+      const z=Math.max(zmin,1.5*K*MW.sp/(1+Q.w)*sw),x=Q.x*sw,y=Q.y*sw;if(x<-z||y<-z||x>mwc.width+z||y>mwc.height+z)continue;mx.drawImage(MW.spr,x-z,y-z,2*z,2*z)}});
+    mx.globalAlpha=1;mwOn=true}else if(mwOn){mx.setTransform(1,0,0,1,0,0);mx.clearRect(0,0,mwc.width,mwc.height);mwOn=false}
+  if(opt.grid){drawGrid();
+    ctx.font='12px "M PLUS Rounded 1c",sans-serif';ctx.fillStyle='rgba(150,180,240,.6)';ctx.textAlign='center';
+    for(let h=0;h<24;h++){const a=h*15*rad;P(Math.cos(a),Math.sin(a),0);if(Q.w>.05&&Q.x>-20&&Q.x<W+20&&Q.y>-20&&Q.y<H+20)ctx.fillText(h+'h',Q.x,Q.y+14)}}
+  if(opt.ecl){ctx.setLineDash([5,5]);ctx.lineWidth=1;ctx.strokeStyle='rgba(255,170,140,.42)';ctx.beginPath();polyV(eclV,false);ctx.stroke();ctx.setLineDash([])}
+  if(L.on){drawLearn();drawStars();drawMarks();drawArrows();gridLabels();drawOverlay();return}
+  if(opt.bnd&&st.placed.size){ctx.lineWidth=.8;ctx.strokeStyle='rgba(180,200,255,.28)';ctx.beginPath();for(const id of st.placed)bndPath(byId[id]);ctx.stroke()}
+  // 48-star mode: constellations that are not asked, in grey dots
+  if(st.nonT.size){ctx.setLineDash([2,4]);ctx.lineWidth=1.1;ctx.strokeStyle='rgba(160,160,175,.6)';ctx.beginPath();for(const id of st.nonT)conPath(byId[id]);ctx.stroke();ctx.setLineDash([])}
+  // beginner: figures still to place, in soft white
+  if(st.mode==='b'){ctx.lineWidth=1;ctx.strokeStyle='rgba(228,234,255,.45)';ctx.beginPath();for(const id of st.ids)if(!st.placed.has(id))conPath(byId[id]);ctx.stroke()}
+  const okf=fx.find(f=>f.t==='ok');
+  if(opt.lines||okf){for(const id of st.placed){const c=byId[id],hot=okf&&okf.id===id;if(!opt.lines&&!hot)continue;
+    const k=hot?clamp((now-okf.t0)/700,0,1):1;ctx.lineWidth=hot?1.2+1.6*(1-k):1.2;ctx.strokeStyle=hot?`rgba(127,224,176,${.95-.2*k})`:'rgba(142,197,255,.72)';
+    ctx.beginPath();conPath(c);ctx.stroke()}}
+  if(opt.names){ctx.font='500 13px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
+    for(const id of st.placed){const c=byId[id];P(c.c[0],c.c[1],c.c[2]);if(Q.w<.1||Q.x<-60||Q.x>W+60||Q.y<-20||Q.y>H+20)continue;
+      ctx.lineWidth=4;ctx.strokeStyle='rgba(3,5,11,.7)';ctx.strokeText(c.ja,Q.x,Q.y);ctx.fillStyle='rgba(190,218,255,.82)';ctx.fillText(c.ja,Q.x,Q.y)}}
+  drawStars();
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i],k=(now-f.t0)/f.dur;if(k>=1){fx.splice(i,1);continue}
+    if(f.t==='ng'){ctx.strokeStyle=`rgba(255,111,145,${1-k})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(f.x,f.y,14+30*k,0,7);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(f.x-8,f.y-8);ctx.lineTo(f.x+8,f.y+8);ctx.moveTo(f.x+8,f.y-8);ctx.lineTo(f.x-8,f.y+8);ctx.stroke()}
+    if(f.t==='as'){const c=byId[f.id],a=.35+.45*Math.abs(Math.sin(k*Math.PI*4));ctx.lineWidth=2;ctx.strokeStyle=`rgba(255,111,145,${a*(k>.85?(1-k)/.15:1)})`;ctx.beginPath();bndPath(c);ctx.stroke();
+      P(c.c[0],c.c[1],c.c[2]);if(Q.w<VIS||Q.x<0||Q.x>W||Q.y<0||Q.y>H)edgeArrow(Q,a)}}
+  gridLabels();drawOverlay()}
+
+// a vertex list as a polyline through P. Points behind the clip lift the pen; segments lying wholly off one side of the
+// screen are skipped (they cannot show), which keeps the canvas path short. `out` (optional) receives projected x,y (NaN when hidden).
+function polyV(V,closed,out){const n=V.length/3,m=24;let pen=false,pc=0;
+  for(let k=0;k<=n;k++){if(k===n&&!closed)break;const i=(k%n)*3;P(V[i],V[i+1],V[i+2]);
+    if(out&&k<n){out[k*2]=Q.w<VIS?NaN:Q.x;out[k*2+1]=Q.y}
+    if(Q.w<VIS){pen=false;continue}
+    const x=Q.x,y=Q.y,c=(x<-m?1:x>W+m?2:0)|(y<-m?4:y>H+m?8:0);
+    if(pen&&!(c&pc))ctx.lineTo(x,y);else ctx.moveTo(x,y);pen=true;pc=c}}
+function bndPath(c){for(const r of c.bv)polyV(r,false)}
+function drawGrid(){ctx.lineWidth=.7;ctx.strokeStyle='rgba(120,150,230,.17)';ctx.beginPath();for(const g of gridL)polyV(g.v,false,g.px);ctx.stroke();
+  ctx.strokeStyle='rgba(130,165,245,.34)';ctx.beginPath();polyV(gridL.find(g=>g.eq).v,false);ctx.stroke()}
+// labels at the screen edge for every grid line that runs off it: hours for meridians, degrees for parallels.
+// Uses the points drawGrid just projected. Labels keep clear of the on-sky buttons (their boxes re-read at most twice a second)
+// and of each other along the same edge.
+function gridLabels(){if(!opt.grid||!gridL)return;const now=performance.now();
+  if(now-avoidT>500){avoidT=now;const cr=cv.getBoundingClientRect();avoid=[];
+    for(const e of sky.querySelectorAll('.ov .fab,.ov .lbl,#pos,#legend')){if(!e.offsetParent||!e.getClientRects().length)continue;const b=e.getBoundingClientRect();avoid.push([b.left-cr.left-3,b.top-cr.top-3,b.right-cr.left+3,b.bottom-cr.top+3])}}
+  const av=avoid;ctx.font='500 11px "M PLUS Rounded 1c",sans-serif';ctx.lineJoin='round';const put={l:[],r:[],t:[],b:[]};
+  for(const g of gridL){const A=g.px,n=A.length/2;let pv=false,px=0,py=0,pi=false,w=-1;
+    for(let k=0;k<n;k++){const x=A[k*2],y=A[k*2+1];
+      if(x!==x){pv=false;continue}const ins=x>=0&&x<=W&&y>=0&&y<=H;
+      if(pv&&pi!==ins){const ax=pi?px:x,ay=pi?py:y,bx=pi?x:px,by=pi?y:py;let t=1;
+        if(bx<0)t=Math.min(t,-ax/(bx-ax));if(bx>W)t=Math.min(t,(W-ax)/(bx-ax));if(by<0)t=Math.min(t,-ay/(by-ay));if(by>H)t=Math.min(t,(H-ay)/(by-ay));
+        const cx=ax+(bx-ax)*t,cy=ay+(by-ay)*t,ed=cx<1?'l':cx>W-1?'r':cy<1?'t':'b';if(w<0)w=ctx.measureText(g.t).width;
+        const tx=ed==='l'?4:ed==='r'?W-4-w:clamp(cx-w/2,4,W-4-w),ty=ed==='t'?13:ed==='b'?H-5:clamp(cy+4,13,H-5),along=ed==='l'||ed==='r'?ty:tx+w/2;
+        if(!put[ed].some(q=>Math.abs(q-along)<(ed==='l'||ed==='r'?16:w+10))&&!av.some(r=>tx<r[2]&&tx+w>r[0]&&ty-10<r[3]&&ty+2>r[1])){
+          put[ed].push(along);ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeStyle='rgba(3,5,11,.85)';ctx.strokeText(g.t,tx,ty);
+          ctx.fillStyle='rgba(165,195,250,.85)';ctx.fillText(g.t,tx,ty)}}
+      pv=true;px=x;py=y;pi=ins}}}
+function conPath(c){for(const seg of c.lines){let pen=false;for(const v of seg){P(v[0],v[1],v[2]);if(Q.w<VIS){pen=false;continue}pen?ctx.lineTo(Q.x,Q.y):ctx.moveTo(Q.x,Q.y);pen=true}}}
+function drawStars(){const zf=clamp(Math.pow(60/fr,.4),.75,2.2),figOnly=st.mode!=='m'&&st.mode!=='l',S=figOnly?FIG:ALL,lim=figOnly?99:opt.lim,bright=[];
+  for(const b of S.BK){if(b.m-.25>lim)continue;const r=figOnly?Math.max(1.5,starR(b.m)*zf*1.1):starR(b.m)*zf,tiny=r<1.1;ctx.fillStyle=(b.m>4.5?COLF:COLS)[b.c];ctx.globalAlpha=figOnly?clamp(1.1-.06*b.m,.8,1):clamp(1-.24*(b.m-3.5),.35,1);ctx.beginPath();
+    for(const i of b.idx){if(S.M[i]>lim)continue;P(S.X[i],S.Y[i],S.Z[i]);if(Q.w<VIS||Q.x<-8||Q.x>W+8||Q.y<-8||Q.y>H+8)continue;
+      if(tiny)ctx.rect(Q.x-r,Q.y-r,2*r,2*r);else{ctx.moveTo(Q.x+r,Q.y);ctx.arc(Q.x,Q.y,r,0,7)}
+      if(b.m<2.6)bright.push(Q.x,Q.y,r,b.c)}
+    ctx.fill()}
+  // master stops at 6.0 mag, but figure stars fainter than that (one each in くじら座 and けんびきょう座) stay, so every card star is in the sky
+  if(st.mode==='m')for(const b of FIG.BK){const r=starR(b.m)*zf,tiny=r<1.1;let any=false;ctx.fillStyle=(b.m>4.5?COLF:COLS)[b.c];ctx.globalAlpha=clamp(1-.24*(b.m-3.5),.35,1);ctx.beginPath();
+    for(const i of b.idx){if(FIG.M[i]<=lim)continue;P(FIG.X[i],FIG.Y[i],FIG.Z[i]);if(Q.w<VIS||Q.x<-8||Q.x>W+8||Q.y<-8||Q.y>H+8)continue;any=true;if(tiny)ctx.rect(Q.x-r,Q.y-r,2*r,2*r);else{ctx.moveTo(Q.x+r,Q.y);ctx.arc(Q.x,Q.y,r,0,7)}}
+    if(any)ctx.fill()}
+  ctx.globalAlpha=.9;for(let i=0;i<bright.length;i+=4){const g=bright[i+2]*5;ctx.drawImage(sprites[bright[i+3]],bright[i]-g,bright[i+1]-g,2*g,2*g)}
+  ctx.globalAlpha=1}
+
+function edgeArrow(q,a){const dx=q.x-TX,dy=q.y-TY,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,t=Math.min((W/2-34)/Math.abs(ux||1e-6),(H/2-34)/Math.abs(uy||1e-6)),x=TX+ux*t,y=TY+uy*t;
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));ctx.fillStyle=`rgba(255,111,145,${a})`;ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-8,-11);ctx.lineTo(-3,0);ctx.lineTo(-8,11);ctx.closePath();ctx.fill();ctx.restore()}
+
+// star positions of a constellation drawn with its centre at (gx,gy), in the orientation its card shows.
+// Size comes from the local map scale under (gx,gy), so it never balloons when the true spot is far away or behind;
+// as the piece nears its true spot (on screen) it blends into the exact projected shape, so a correct drop overlays the stars.
+function ghostPts(c,gx,gy,exactOnly){P(c.c[0],c.c[1],c.c[2]);const px=Q.x,py=Q.y,w0=Q.w,ex=[];
+  let exact=w0>0&&px>-40&&px<W+40&&py>-40&&py<H+40;
+  if(exact)for(const f of c.fig){P(f.x,f.y,f.z);if(Q.w<-.3){exact=false;break}ex.push(gx+Q.x-px,gy+Q.y-py,f.m)}
+  if(exactOnly&&exact)return ex;
+  const r2=(clamp(gx,0,W)-TX)**2+(clamp(gy,0,H)-TY)**2,k=(K*K+r2)/K,co=Math.cos(c.th),si=Math.sin(c.th),sim=[];
+  for(const f of c.fig)sim.push(gx+k*(co*f.lx-si*f.ly),gy+k*(si*f.lx+co*f.ly),f.m);
+  if(!exact)return sim;
+  let R=0;for(let i=0;i<ex.length;i+=3)R=Math.max(R,Math.hypot(ex[i]-gx,ex[i+1]-gy));
+  const t=clamp((Math.hypot(gx-px,gy-py)-R)/(R+40),0,1);if(!t)return ex;
+  return ex.map((v,i)=>i%3===2?v:v+(sim[i]-v)*t)}
+function gpos(){const r=cv.getBoundingClientRect();return{x:drag.x-r.left,y:drag.y-r.top+drag.off,inside:drag.y>=r.top&&drag.y<=r.bottom&&drag.x>=r.left&&drag.x<=r.right}}
+function drawOverlay(){if(ovc.width!==Math.round(innerWidth*DPR))sizeOv();octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ovc.width,ovc.height);if(!drag)return;
+  const r=cv.getBoundingClientRect();octx.setTransform(DPR,0,0,DPR,r.left*DPR,r.top*DPR);drawGhost(octx)}
+function drawGhost(ctx){const g=gpos(),pts=ghostPts(drag.c,g.x,g.y),zf=clamp(Math.pow(60/fr,.4),.75,2.2);
+  if(st.mode==='b'){ctx.strokeStyle='rgba(170,210,255,.75)';ctx.lineWidth=1.3;ctx.beginPath();for(const seg of drag.c.li)seg.forEach((i,j)=>j?ctx.lineTo(pts[i*3],pts[i*3+1]):ctx.moveTo(pts[i*3],pts[i*3+1]));ctx.stroke()}
+  const lim=99;ctx.lineWidth=1.1;for(let i=0;i<pts.length;i+=3){if(pts[i+2]>lim)continue;const r=Math.max(3.2,starR(pts[i+2])*zf*1.15+2);
+    ctx.fillStyle='rgba(120,190,255,.12)';ctx.strokeStyle='rgba(225,240,255,.85)';ctx.beginPath();ctx.arc(pts[i],pts[i+1],r,0,7);ctx.fill();ctx.stroke()}
+  ctx.strokeStyle='rgba(255,111,145,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(g.x-7,g.y);ctx.lineTo(g.x+7,g.y);ctx.moveTo(g.x,g.y-7);ctx.lineTo(g.x,g.y+7);ctx.stroke()}
+
+function autopan(){const g=gpos();if(!g.inside)return;const m=44;let vx=0,vy=0;
+  if(g.x<m)vx=g.x-m;else if(g.x>W-m)vx=g.x-(W-m);if(g.y<m)vy=g.y-m;else if(g.y>H-m)vy=g.y-(H-m);
+  if(!vx&&!vy)return;const s=.12;dragBy(-vx*s,-vy*s)}
+
+// ---------- HUD, cards ----------
+// card discs turn with the sky. Only cards in (or next to) the visible part of the tray, plus a held card, are updated,
+// and a disc is only re-styled when its angle really changed.
+const visCards=new Set();
+const cardIO=new IntersectionObserver(es=>{for(const e of es){const id=e.target.dataset.id;if(e.isIntersecting){visCards.add(id);rotCard(byId[id])}else visCards.delete(id)}},{root:list,rootMargin:'0px 240px'});
+function rotCard(c){if(!c||!c.cv)return;P(c.c[0],c.c[1],c.c[2]);const x0=Q.x,y0=Q.y;P(c.cn[0],c.cn[1],c.cn[2]);const th=Math.atan2(Q.y-y0,Q.x-x0)+Math.PI/2;
+  c.th=th;if(c.thw==null||Math.abs(th-c.thw)>.002){c.thw=th;c.cv.style.transform=`rotate(${th.toFixed(4)}rad)`}}
+let posTxt='';
+function syncCards(){for(const id of visCards)if(!st.placed.has(id))rotCard(byId[id]);if(drag)rotCard(drag.c);
+  const ra=((view.lam+360)%360)/15,h=Math.floor(ra),mi=Math.floor((ra-h)*60),de=view.th,
+    t=`中心 赤経${h}h${String(mi).padStart(2,'0')}m 赤緯${de<0?'−':'+'}${Math.abs(de).toFixed(0)}°  視野${Math.round(fr*2)}°`;if(t!==posTxt){posTxt=t;$('#pos').textContent=t}}
+const elapsed=()=>st.acc+(st.run&&!st.pause?performance.now()-st.t0:0)+st.pen*1000;
+function fmt(ms){const s=ms/1000,m=Math.floor(s/60),r=s-m*60,cc=String(Math.floor((r%1)*100)).padStart(2,'0');return m?`${m}'${String(Math.floor(r)).padStart(2,'0')}"${cc}`:`${Math.floor(r)}"${cc}`}
+function hud(){$('#cnt').textContent=String(st.placed.size).padStart(2,'0')+'/'+(st.ids.length||88);$('#sub').textContent=st.asst?`アシスト ${st.asst}回（＋${st.asst*30}秒）`:'アシスト 0回'}
+let tt=0;function toast(t,k){const e=$('#toast');e.textContent=t;e.className='on '+(k||'');clearTimeout(tt);tt=setTimeout(()=>e.className='',1300)}
+function buildTray(){cardIO.disconnect();visCards.clear();list.textContent='';const left=st.order.filter(id=>!st.placed.has(id));
+  if(!left.length){const p=document.createElement('p');p.className='empty';p.textContent=st.done?`全${st.ids.length}星座 完成。空を回してながめてみよう`:'スタートを押すとカードが並びます';list.appendChild(p);return}
+  const wl=st.mode==='b';for(const id of left){const c=byId[id],b=document.createElement('button');getThumb(c);b.className='card'+(st.sel===id?' sel':'');b.dataset.id=id;b.setAttribute('aria-label',c.ja);
+    const s=document.createElement('span');s.textContent=c.ja;const d=document.createElement('div');d.className='disc';d.appendChild(c.cv);b.append(s,d);list.appendChild(b);c.thw=null;cardIO.observe(b)}
+  need=true}
+const cardOf=id=>list.querySelector(`.card[data-id="${id}"]`);
+
+// ---------- game flow ----------
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function setPool(set){st.set=set;st.ids=set===48?P48.slice():cons.map(c=>c.id);st.nonT=new Set(set===48?cons.map(c=>c.id).filter(id=>!P48.includes(id)&&!ARGO.includes(id)):[]);
+  $('#legend').hidden=!st.nonT.size;$('#rngbox').hidden=true;$('#dtitle').textContent=`全${st.ids.length}星座、完成`;need=true}
+function startGame(){exitLearn();Object.assign(st,{placed:new Set(),mode:pick.mode,asst:0,pen:0,acc:0,t0:performance.now(),run:true,pause:false,sel:null,done:false});
+  if(pick.mode==='m'){opt.lim=MLIM;limCount()}
+  setPool(pick.mode==='m'?88:pick.set);st.order=shuffle(st.ids.slice());
+  setBp('ポーズ');fx.length=0;buildTray();hud();list.scrollLeft=0;$('#mstart').hidden=true;$('#mdone').hidden=true;$('#mpause').hidden=true}
+function place(c){st.placed.add(c.id);if(st.sel===c.id)st.sel=null;fx.push({t:'ok',id:c.id,t0:performance.now(),dur:900});toast('正解 '+c.ja,'ok');
+  const el=cardOf(c.id);if(el){el.classList.add('gone');setTimeout(()=>{el.remove();if(!list.querySelector('.card'))buildTray()},260)}
+  hud();if(st.placed.size===st.ids.length)finish()}
+function miss(x,y){fx.push({t:'ng',x,y,t0:performance.now(),dur:700});toast('ちがうみたい','ng');hud()}
+function finish(){st.acc=elapsed()-st.pen*1000;st.run=false;st.done=true;setBp('メニュー');const t=st.acc+st.pen*1000;$('#tm').textContent=fmt(t);const key=bestKey(st);let best=null;
+  try{best=+localStorage.getItem(key)||null;if(!best||t<best){localStorage.setItem(key,String(t));best=t}}catch(e){}
+  $('#rt').textContent=fmt(t);$('#ra').textContent=st.asst?`${st.asst}回`:'0';$('#rbest').textContent=best?`この条件でのベスト ${fmt(best)}`:'';setTimeout(()=>{$('#mdone').hidden=false},700)}
+function drop(){const c=drag.c,g=gpos();const el=cardOf(c.id);if(el)el.classList.remove('lift');$('#tag').hidden=true;
+  if(!g.inside){drag=null;need=true;return}
+  P(c.c[0],c.c[1],c.c[2]);let ok=false;
+  if(Q.w>VIS){const px=Q.x,py=Q.y,pts=ghostPts(c,px,py,true);let R=0;for(let i=0;i<pts.length;i+=3)R=Math.max(R,Math.hypot(pts[i]-px,pts[i+1]-py));
+    const J=JUDGE;ok=Math.hypot(g.x-px,g.y-py)<=Math.max(J.px,J.f*R)}
+  drag=null;need=true;ok?place(c):miss(g.x,g.y)}
+function setBp(t){$('#bp small').textContent=t;$('#bp').setAttribute('aria-label',t)}
+function pause(on){
+  $('#restart').textContent='メインメニューへ';
+  if(!st.run){if(!on){$('#mpause').hidden=true;return}
+    $('#ptitle').textContent='メニュー';$('#resume').textContent=L.on?'つづける':'星空をながめる';
+    if(L.on){$('#pinfo').textContent='学習モード';$('#mpause').hidden=false;return}
+    $('#pinfo').textContent=st.done?`全${st.ids.length}星座 完成 ・ タイム ${fmt(st.acc+st.pen*1000)}`:'';$('#mpause').hidden=false;return}
+  $('#ptitle').textContent='ポーズ中';$('#resume').textContent='つづける';
+  if(on&&!st.pause){st.acc+=performance.now()-st.t0;st.pause=true;$('#pinfo').textContent=`${st.placed.size}/${st.ids.length} 星座 ・ ${fmt(elapsed())}`;$('#mpause').hidden=false}
+  else if(!on&&st.pause){st.t0=performance.now();st.pause=false;$('#mpause').hidden=true}}
+
+// ---------- sky gestures ----------
+const ptr=new Map();let g0=null;
+const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function gBegin(){const p=[...ptr.values()];if(!p.length){g0=null;return}const now=performance.now();
+  if(p.length===1)g0={n:1,last:p[0],start:p[0],t:now,md:0,hist:[[now,p[0][0],p[0][1]]]};
+  else g0={n:2,mid:[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1}}
+// one finger: the screen movement is the drag. Two fingers: pinch scales fov by the old/new finger distance, the midpoint
+// moves like a one-finger drag, and twisting is ignored (north stays up).
+function gMove(){const p=[...ptr.values()];if(!g0||!p.length)return;
+  if(g0.n===1){const now=performance.now(),q=p[0];if(q[0]===g0.last[0]&&q[1]===g0.last[1])return;g0.hist.push([now,q[0],q[1]]);while(g0.hist.length>2&&now-g0.hist[0][0]>150)g0.hist.shift();
+    g0.md=Math.max(g0.md,Math.hypot(q[0]-g0.start[0],q[1]-g0.start[1]));dragBy(q[0]-g0.last[0],q[1]-g0.last[1]);g0.last=q;return}
+  if(p.length<2)return;const m=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;
+  zoomBy(g0.d/d);dragBy(m[0]-g0.mid[0],m[1]-g0.mid[1]);g0.mid=m;g0.d=d}
+let gMulti=false;  // a two-finger gesture never ends in a tap
+cv.addEventListener('pointerdown',e=>{if(!ready||(drag&&e.pointerId===drag.pid))return;stopSky();$('#panel').hidden=true;$('#bd').setAttribute('aria-expanded','false');cv.setPointerCapture(e.pointerId);
+  if(!ptr.size)gMulti=false;ptr.set(e.pointerId,xy(e));if(ptr.size>1)gMulti=true;gBegin()});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,xy(e));gMove()});
+// sky inertia: the finger's speed over the last ~35-80 ms before release keeps dragging the sky, decaying as exp(-t/320 ms);
+// none if the finger had rested for 80 ms or more before lifting. Touching the sky stops it at once.
+let skyM=null,trayM=null,fly=null;const stopSky=()=>{skyM=null;fly=null};const stopTray=()=>{trayM=null};
+function skyFling(h,now){const z=h[h.length-1];if(!z||now-z[0]>=80)return null;let a=null;for(const q of h)if(z[0]-q[0]<=80){a=q;break}
+  if(!a||z[0]-a[0]<12)return null;const vx=(z[1]-a[1])/(z[0]-a[0]),vy=(z[2]-a[2])/(z[0]-a[0]),v=Math.hypot(vx,vy);return v<.02?null:{vx,vy}}
+// tray (horizontal list) fling, unchanged
+function flingFrom(h,now){const z=h[h.length-1],a=h.find(q=>now-q[0]<=90)||z;if(!z||now-z[0]>60||z[0]-a[0]<8)return null;
+  const vx=(z[1]-a[1])/(z[0]-a[0]),vy=(z[2]-a[2])/(z[0]-a[0]),v=Math.hypot(vx,vy),k=v>3?3/v:1;return v<.05?null:{vx:vx*k,vy:vy*k}}
+const gEnd=e=>{if(!ptr.has(e.pointerId))return;if(e.type==='pointerup'){ptr.set(e.pointerId,xy(e));gMove()}
+  let f=null,tap=null;if(e.type==='pointerup'&&g0&&g0.n===1&&ptr.size===1){const now=performance.now();
+    if(!gMulti&&g0.md<8&&now-g0.t<600)tap=xy(e);else{f=skyFling(g0.hist,now);if(f)f.t=now}}
+  ptr.delete(e.pointerId);gBegin();if(f&&!ptr.size)skyM=f;if(tap&&L.on)learnTap(tap)};cv.addEventListener('pointerup',gEnd);cv.addEventListener('pointercancel',gEnd);
+cv.addEventListener('wheel',e=>{e.preventDefault();stopSky();if(ready)zoomBy(Math.exp(e.deltaY*.0015))},{passive:false});
+$('#zi').onclick=()=>{stopSky();zoomBy(.75)};$('#zo').onclick=()=>{stopSky();zoomBy(1/.75)};
+
+// ---------- tray: tap to select, drag up to place ----------
+const overSky=e=>{const r=cv.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientX>=r.left&&e.clientX<=r.right};
+function hold(id,e,touch){const c=byId[id];stopSky();drag={c,pid:e.pointerId,x:e.clientX,y:e.clientY,off:e.pointerType==='touch'?-72:0,hold:true};  // a pen tip hides nothing: no liftconst el=cardOf(id);if(el)el.classList.add('lift');
+  const t=$('#tag');t.textContent=c.ja;t.style.left=e.clientX+'px';t.style.top=(e.clientY+drag.off-70)+'px';t.hidden=false;need=true}
+function unhold(){if(!drag)return;const el=cardOf(drag.c.id);if(el)el.classList.remove('lift');drag=null;$('#tag').hidden=true;need=true}
+list.addEventListener('pointerdown',e=>{if(e.button>0||drag)return;stopTray();const b=e.target.closest('.card'),now=performance.now(),touch=e.pointerType!=='mouse';
+  pd={pid:e.pointerId,id:b&&st.run&&!st.pause?b.dataset.id:null,x0:e.clientX,y0:e.clientY,s0:list.scrollLeft,touch,moved:false,scroll:false,hist:[[now,e.clientX,0]]};
+  if(pd.id)hold(pd.id,e,touch)});
+// one finger may carry a card while another moves the sky: only the card's own pointer moves or drops it
+const mine=e=>drag?e.pointerId===drag.pid:!pd||e.pointerId===pd.pid;
+window.addEventListener('pointermove',e=>{if(!mine(e))return;const now=performance.now();
+  if(drag){drag.x=e.clientX;drag.y=e.clientY;const t=$('#tag');t.style.left=e.clientX+'px';t.style.top=(e.clientY+drag.off-70)+'px';need=true;
+    if(drag.hold&&pd){const dx=e.clientX-pd.x0,dy=e.clientY-pd.y0;if(Math.hypot(dx,dy)>8)pd.moved=true;
+      // sliding sideways in the tray = browsing the cards: let go of the piece and scroll from here on
+      if(Math.abs(dx)>=16&&Math.abs(dx)>Math.abs(dy)*1.2&&!overSky(e)){unhold();pd.scroll=true;pd.s0=list.scrollLeft+dx;pd.hist=[[now,e.clientX,0]];return}
+      // lifting it up (or reaching the sky) commits to carrying it
+      if(-dy>=24||overSky(e)){drag.hold=false;pd=null}}
+    return}
+  if(!pd)return;const dx=e.clientX-pd.x0,dy=e.clientY-pd.y0;if(Math.hypot(dx,dy)>8)pd.moved=true;
+  if(pd.scroll){list.scrollLeft=pd.s0-dx;pd.hist.push([now,e.clientX,0]);while(pd.hist.length>2&&now-pd.hist[0][0]>120)pd.hist.shift();return}
+  if(Math.hypot(dx,dy)>10&&Math.abs(dx)>=Math.abs(dy)){pd.scroll=true;pd.s0=list.scrollLeft+dx;pd.hist=[[now,e.clientX,0]]}});
+window.addEventListener('pointerup',e=>{if(!mine(e))return;
+  if(drag&&drag.hold){const tap=pd&&!pd.moved,id=drag.c.id;unhold();pd=null;  // let go without carrying: a tap selects the card
+    if(tap){st.sel=st.sel===id?null:id;list.querySelectorAll('.card').forEach(b=>b.classList.toggle('sel',b.dataset.id===st.sel))}return}
+  if(drag){drop();pd=null;return}
+  if(pd&&pd.scroll){const now=performance.now();pd.hist.push([now,e.clientX,0]);const f=flingFrom(pd.hist,now);if(f)trayM={v:-f.vx,t:now}}
+  else if(pd&&!pd.moved&&pd.id){st.sel=st.sel===pd.id?null:pd.id;list.querySelectorAll('.card').forEach(b=>b.classList.toggle('sel',b.dataset.id===st.sel))}pd=null});
+window.addEventListener('pointercancel',e=>{if(!mine(e))return;unhold();pd=null});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input'))e.preventDefault()});
+list.addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d)return;e.preventDefault();stopTray();list.scrollLeft+=d},{passive:false});
+const page=d=>(stopTray(),list.scrollBy({left:d*list.clientWidth*.8,behavior:'smooth'}));$('#tl').onclick=()=>page(-1);$('#trr').onclick=()=>page(1);
+window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if(!$('#mcred').hidden){if(e.key==='Escape')$('#mcred').hidden=true;return}
+  if(!$('#mhow').hidden){if(e.key==='Escape')$('#mhow').hidden=true;if(e.key==='ArrowRight')$('#hwn').click();if(e.key==='ArrowLeft')$('#hwp').click();return}
+  if(L.on){if(L.tab==='s'&&L.scn&&$('#mpause').hidden){if(e.key==='ArrowRight')stepPg(1);if(e.key==='ArrowLeft')stepPg(-1)}return}
+  if(e.key==='ArrowRight')page(1);if(e.key==='ArrowLeft')page(-1)});
+
+// ---------- buttons, options ----------
+$('#ba').onclick=()=>{if(!st.run)return;if(!st.sel){toast('カードをタップして選んでから');return}
+  st.asst++;st.pen+=30;fx.push({t:'as',id:st.sel,t0:performance.now(),dur:3500});toast(byId[st.sel].ja+'の範囲 ＋30秒','ng');hud()};
+$('#bd').onclick=()=>{const p=$('#panel');p.hidden=!p.hidden;$('#bd').setAttribute('aria-expanded',String(!p.hidden))};
+for(const k of['lines','names','bnd','grid','ecl','mw'])$('#o-'+k).onchange=e=>{opt[k]=e.target.checked;need=true};
+function limCount(){let n=0;for(const m of ALL.M)if(m<=opt.lim)n++;$('#limv').textContent=opt.lim.toFixed(1);$('#limn').textContent=`（${n.toLocaleString()}個）`}
+$('#o-lim').oninput=e=>{opt.lim=+e.target.value;limCount();if(st.mode==='m')refreshThumbs();need=true};
+// ---------- start screens: mode → number of constellations (beginner / expert) → best time and start ----------
+const MNAME={b:'ビギナー',e:'エキスパート',m:'マスター'};
+const bestKey=o=>`csp-best-${o.mode}-${o.set}-1${o.mode==='m'?'-6':''}`;  // judging is always ふつう now; the key keeps the records made with ふつう before
+let spg=1;
+const MCOL={b:'#7fe0b0',e:'#8ec5ff',m:'#b9a2ff',l:'#ffd27a'};
+function showStart(n){spg=n;$('#mstart .sheet').style.setProperty('--mc',MCOL[pick.mode]||'#f4f6ff');['#pg1','#pg2','#pg3'].forEach((q,i)=>$(q).hidden=i+1!==n);$('#sback').hidden=n===1;
+  if(n===2)$('#p2t').textContent=MNAME[pick.mode];
+  if(n===3){if(pick.mode==='m')pick.set=88;$('#p3t').textContent=MNAME[pick.mode];$('#p3s').textContent=pick.mode==='m'?'88星座・6等までのすべての星':`${pick.set}星座`;let b=null;try{b=+localStorage.getItem(bestKey(pick))||null}catch(e){}
+    const e=$('#bestv');e.textContent=b?fmt(b):'まだ記録がありません';e.classList.toggle('none',!b)}
+  $('#mstart').hidden=false}
+$('#mbs').onclick=e=>{const b=e.target.closest('.mb');if(!b)return;pick.mode=b.dataset.m;
+  if(pick.mode==='l'){if(ready)startLearn();return}showStart(pick.mode==='m'?3:2)};
+$('#sbs').onclick=e=>{const b=e.target.closest('.mb');if(!b)return;pick.set=+b.dataset.s;showStart(3)};
+$('#sback').onclick=()=>showStart(spg===3&&pick.mode!=='m'?2:1);
+$('#go').onclick=()=>{if(ready)startGame()};
+// ---------- how to play: a looping animated scene per step ----------
+const HOW=[
+ {k:'pan',t:'空を動かす',c:'空をドラッグすると回転します。2本の指でつまむと拡大・縮小。'},
+ {k:'drag',t:'カードを空へ',c:'下のカードを上へドラッグすると、その星座が、いまの空での大きさと向きで現れます。カードを持ったまま、別の指で空を動かすこともできます。'},
+ {k:'drop',t:'星に重ねて離す',c:'星座の星にぴったり重ねて離せば正解。ちがう場所で離すとカードに戻ります（ミスは数えません）。'},
+ {k:'assist',t:'アシスト',c:'カードをタップして選び、右上のアシストを押すと、その星座の範囲が光ります。1回につき30秒加算。'},
+ {k:'clear',t:'クリア',c:'すべての星座を当てはめたらクリア。モードごとの最速タイムをめざそう。'},
+ {k:'learn',t:'学習モード',c:'星座をタップすると、物語と見どころが読めます。シナリオでは、神話にそって空が星座から星座へめぐります。'}];
+function howSvg(k){let r=11;const rnd=()=>(r=r*16807%2147483647)/2147483647;let bg='';
+  for(let i=0;i<80;i++){const x=rnd()*300,y=rnd()*248,m=rnd();bg+=`<circle${m>.85?' class="tw"':''} cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${m>.88?1.7:m>.5?1.1:.7}" fill="#dfe6ff" opacity="${(.4+m*.5).toFixed(2)}"/>`}
+  const W5=[[-38,-4],[-19,12],[0,-3],[19,13],[38,-6]],A=[[-22,-16],[0,-22],[20,-8],[6,16],[-18,10]],B=[[-26,0],[-8,-14],[12,-6],[28,8]];
+  const dots=(P,x,y,s,rr)=>P.map(([a,b])=>`<circle cx="${x+a*s}" cy="${y+b*s}" r="${rr}"/>`).join(''),pl=(P,x,y,s,close)=>`<polyline points="${(close?[...P,P[0]]:P).map(([a,b])=>(x+a*s)+','+(y+b*s)).join(' ')}"/>`;
+  const done=k==='clear',lrn=k==='learn',figL=done?'#7fe0b0':'rgba(142,197,255,.6)';
+  let o=`<svg class="hw hw-${k}" viewBox="0 0 300 340" role="img" aria-label="${esc(HOW.find(h=>h.k===k).t)}の動き"><rect width="300" height="340" fill="#050913"/>`;
+  o+=`<g class="sky">${bg}<g fill="#fff">${dots(W5,170,110,1,2.4)}${dots(A,70,70,1,2)}${dots(B,230,190,1,2)}</g>`;
+  if(done||lrn)o+=`<g fill="none" stroke="${figL}" stroke-width="${done?2.2:1.4}">${pl(A,70,70,1,1)}${pl(B,230,190,1)}${lrn?'':pl(W5,170,110,1)}</g>`;
+  if(lrn)o+=`<g fill="none"><polyline class="tl" points="${W5.map(([a,b])=>(170+a)+','+(110+b)).join(' ')}"/><path class="bd" d="M120 80 L222 78 L226 140 L118 142 Z" stroke="#ffd27a" stroke-dasharray="4 5"/></g>`;
+  if(k==='assist')o+=`<path class="bd" d="M120 80 L222 78 L226 140 L118 142 Z" fill="rgba(255,111,145,.08)" stroke="#ff6f91" stroke-width="2" stroke-dasharray="5 5"/>`;
+  o+=`</g>`;
+  if(k==='assist')o+=`<g><circle class="abc" cx="268" cy="30" r="16" fill="#181c25" stroke="#2c313d" stroke-width="2"/><text x="268" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#f4f6ff">?</text></g><text class="p30" x="150" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#ff6f91">＋30秒</text>`;
+  o+=`<rect y="250" width="300" height="90" fill="#14161c"/>`;
+  if(done)o+=`<text x="150" y="300" text-anchor="middle" font-size="15" fill="#a3abbf">すべて当てはめました</text>`;
+  else{const card=(x,inner,cls)=>`<g class="${cls||''}"><circle class="d" cx="${x}" cy="295" r="33" fill="#0b0e16" stroke="#2c313d" stroke-width="2"/>${inner}</g>`;
+    o+=card(70,`<g fill="#fff">${dots(A,70,295,.55,1.8)}</g>`)+card(150,`<g fill="#fff">${dots(W5,150,295,.55,2)}</g>`,'c2')+card(230,`<g fill="#fff">${dots(B,230,295,.55,1.8)}</g>`)}
+  if(k==='drag'||k==='drop')o+=`<g class="gh"><g fill="none" stroke-width="1.6" stroke="rgba(255,255,255,.55)">${pl(W5,0,0,1)}</g><g fill="#fff">${dots(W5,0,0,1,3)}</g></g>`;
+  if(k==='drop')o+=`<g class="rp"><circle r="22" fill="none" stroke="#7fe0b0" stroke-width="2"/></g><text class="okt" x="170" y="72" text-anchor="middle" font-size="18" font-weight="700" fill="#7fe0b0">正解</text>`;
+  if(done)o+=`<g class="ct"><rect x="62" y="132" width="176" height="64" rx="16" fill="rgba(16,19,26,.85)"/><text x="150" y="160" text-anchor="middle" font-size="20" font-weight="700" fill="#f4f6ff">全88星座 完成</text><text x="150" y="184" text-anchor="middle" font-size="15" fill="#a3abbf">タイム 12'34"56</text></g>`;
+  if(lrn)o+=`<g class="pn"><rect y="196" width="300" height="144" fill="#14161c"/><rect y="196" width="300" height="1" fill="#2c313d"/><text x="18" y="226" font-size="16" font-weight="700" fill="#ffd27a">○○座</text><rect x="18" y="242" width="250" height="8" rx="4" fill="#353b49"/><rect x="18" y="260" width="226" height="8" rx="4" fill="#353b49"/><rect x="18" y="278" width="240" height="8" rx="4" fill="#353b49"/><rect x="18" y="296" width="150" height="8" rx="4" fill="#353b49"/></g>`;
+  if(k!=='clear')o+=`<g class="f"><circle r="14"/></g>`;
+  return o+'</svg>'}
+let hwi=0;
+function howShow(){const h=HOW[hwi];$('#hws').innerHTML=howSvg(h.k);$('#hwh').textContent=h.t;$('#hwc').textContent=h.c;
+  $('#hwd').innerHTML=HOW.map((_,i)=>`<i class="${i===hwi?'on':''}"></i>`).join('');$('#hwp').disabled=hwi===0;$('#hwn').textContent=hwi===HOW.length-1?'とじる':'次へ ›'}
+$('#howb').onclick=()=>{hwi=0;howShow();$('#mhow').hidden=false;$('#hwn').focus({preventScroll:true})};
+$('#hwp').onclick=()=>{if(hwi>0){hwi--;howShow()}};
+$('#hwn').onclick=()=>{if(hwi<HOW.length-1){hwi++;howShow()}else $('#mhow').hidden=true};
+$('#hwx').onclick=()=>{$('#mhow').hidden=true};
+$('#credb').onclick=()=>{$('#mcred').hidden=false;$('#crx').focus({preventScroll:true})};$('#crx').onclick=()=>{$('#mcred').hidden=true};
+$('#mcred').onclick=e=>{if(e.target.id==='mcred')$('#mcred').hidden=true};
+$('#mhow').onclick=e=>{if(e.target.id==='mhow')$('#mhow').hidden=true};
+$('#bp').onclick=()=>pause(true);$('#resume').onclick=()=>pause(false);
+$('#restart').onclick=()=>{st.run=false;st.pause=false;$('#mpause').hidden=true;showStart(1)};
+$('#again').onclick=()=>{$('#mdone').hidden=true;showStart(3)};
+$('#view').onclick=()=>{$('#mdone').hidden=true;startLearn()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.run)pause(true)});
+
+// ---------- learning mode ----------
+const lpb=$('#lpb');
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// manuscript text -> html: **bold**, and every "シナリオN" becomes a link that opens that scenario
+const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/シナリオ(\d+(?:、\d+)*)/g,(m,ns)=>ns.split('、').map((n,i)=>`<button class="lk" data-scn="${n}">${i?'':'シナリオ'}${n}</button>`).join('、'));
+const paras=t=>t?t.split('\n').map(x=>`<p>${rich(x)}</p>`).join(''):'';
+// a 見どころ line; when its object has a place on the sky (k = index in obj) it gets a number button that shows it there
+const item=(x,k,o)=>{const i=x.indexOf('：'),hd=i>0&&i<34,
+  head=hd?(k!=null?`<button class="obn" data-ob="${k}">${rich(x.slice(0,i))}</button>`:`<b>${rich(x.slice(0,i))}</b>`)+'：'+rich(x.slice(i+1)):rich(x);
+  return`<li>${k!=null?`<button class="ob${L.ob===k?' on':''}" data-ob="${k}" aria-label="空で場所を見る：${esc(o.n)}">${k+1}</button>`:'<s aria-hidden="true">・</s>'}<span>${head}</span></li>`};
+const SUP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+// precompute unit vectors for the letters and the marked objects of every constellation
+function prepLearn(d){for(const [id,c] of Object.entries(d.cons)){
+  c.bv=(c.bay||[]).map(b=>{const v=cart([b[0],b[1]]);return{x:v[0],y:v[1],z:v[2],m:b[2],t:b[3].replace(/\d/g,n=>SUP[n])}});
+  for(const o of c.obj||[]){const all=[];o.sv=o.s.map(s=>{const t={r:s.r||0,c:!!s.c,d:!!s.d};if(s.p)t.p=cart(s.p);if(s.g)t.g=s.g.map(cart);if(s.l)t.l=s.l.map(cart);
+      for(const v of t.p?[t.p]:t.g||t.l)all.push(v);return t});
+    o.anc=nrm(all.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]));o.pts=all;o.rmax=Math.max(0,...o.s.map(s=>s.r||0))}}}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+// smallest cap around the figure stars of some constellations (Badoiu-Clarkson steps toward the farthest star)
+function capOf(ids){const vs=[];for(const id of ids)for(const f of byId[id].fig)vs.push([f.x,f.y,f.z]);return capOfV(vs)}
+function capOfV(vs){if(vs.length===1)return{c:vs[0],ang:0};
+  let c=nrm(vs.reduce((s,v)=>[s[0]+v[0],s[1]+v[1],s[2]+v[2]],[0,0,0]));
+  for(let i=1;i<=60;i++){let far=vs[0],md=2;for(const v of vs){const d=dot3(c,v);if(d<md){md=d;far=v}}c=nrm(c.map((x,j)=>x+(far[j]-x)/(i+1)))}
+  let md=1;for(const v of vs)md=Math.min(md,dot3(c,v));return{c,ang:Math.acos(clamp(md,-1,1))*deg}}
+// glide the view centre along the great circle to c, zooming to f1 (and out a little on long trips)
+function flyTo(c,f1){skyM=null;const a=cart([view.lam,view.th]),ang=Math.acos(clamp(dot3(a,c),-1,1))*deg,[l1,t1]=toLL(c);f1=clamp(f1,FMIN,fmax());
+  const dl=((l1-view.lam)%360+540)%360-180;  // RA the short way round, Dec in a straight line
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){fr=f1;scaleK();setView(l1,t1);fly=null;return}
+  fly={l0:view.lam,dl,t0d:view.th,t1d:t1,ang,f0:fr,f1,t0:performance.now(),dur:500+Math.min(1,ang/120)*900}}
+// frame the given constellations; when they cannot all fit (the 結び of a story spanning the sky) optionally stay put
+function focusIds(ids,keepIfTooBig){if(!ids.length)return;const k=capOf(ids),want=k.ang*1.18+5;if(keepIfTooBig&&want>fmax())return;flyTo(k.c,Math.max(14,want))}
+function conAt(p){const ll=proj.invert(p);if(!ll||!isFinite(ll[0])||!isFinite(ll[1]))return null;const v=cart(ll);if(dot3(v,[m00,m01,m02])<VIS)return null;
+  for(const c of cons)if(d3.geoContains(c.poly,ll))return c;let b=null,bd=-2;for(const c of cons){const d=dot3(v,c.c);if(d>bd){bd=d;b=c}}return b}
+function learnTap(p){if(!L.data)return;const c=conAt(p);if(!c)return;
+  if(L.tab==='s'&&L.scn){toast(c.ja);return}
+  if(L.sel!==c.id)L.ob=null;L.tab='c';L.sel=c.id;setHL();render()}
+function setHL(){L.hot=new Set();L.warm=new Set();const D=L.data;
+  if(D&&L.tab==='c'&&L.sel)L.hot.add(L.sel);
+  if(D&&L.tab==='s'&&L.scn){const s=D.scen[L.scn-1];
+    if(L.pg<s.sc.length){s.sc[L.pg].ids.forEach(i=>L.hot.add(i));for(let i=0;i<L.pg;i++)s.sc[i].ids.forEach(x=>{if(!L.hot.has(x))L.warm.add(x)})}
+    else s.sc.forEach(sc=>sc.ids.forEach(i=>L.hot.add(i)))}
+  need=true}
+function drawLearn(){const hot=L.hot,warm=L.warm,any=hot.size>0;
+  if(opt.bnd){ctx.lineWidth=.8;ctx.strokeStyle='rgba(180,200,255,.2)';ctx.beginPath();for(const c of cons)bndPath(c);ctx.stroke()}
+  if(any){ctx.setLineDash([4,5]);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,210,122,.5)';ctx.beginPath();for(const id of hot)bndPath(byId[id]);ctx.stroke();ctx.setLineDash([])}
+  ctx.lineJoin='round';
+  if(opt.lines){ctx.lineWidth=1.1;ctx.strokeStyle=any?'rgba(142,197,255,.36)':'rgba(142,197,255,.66)';ctx.beginPath();for(const c of cons)if(!hot.has(c.id)&&!warm.has(c.id))conPath(c);ctx.stroke()}
+  if(warm.size){ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,210,122,.45)';ctx.beginPath();for(const id of warm)conPath(byId[id]);ctx.stroke()}
+  if(any){ctx.lineWidth=2.3;ctx.strokeStyle='rgba(255,210,122,.95)';ctx.beginPath();for(const id of hot)conPath(byId[id]);ctx.stroke()}
+  ctx.textAlign='center';
+  for(const c of cons){const h=hot.has(c.id),w=warm.has(c.id);if(!opt.names&&!h&&!w)continue;P(c.c[0],c.c[1],c.c[2]);if(Q.w<.1||Q.x<-60||Q.x>W+60||Q.y<-20||Q.y>H+20)continue;
+    ctx.font=h?'700 15px "M PLUS Rounded 1c",sans-serif':'500 13px "M PLUS Rounded 1c",sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(3,5,11,.75)';ctx.strokeText(c.ja,Q.x,Q.y);
+    ctx.fillStyle=h?'#ffd27a':w?'rgba(255,210,122,.75)':any?'rgba(190,218,255,.55)':'rgba(190,218,255,.82)';ctx.fillText(c.ja,Q.x,Q.y)}}
+// constellations the text is about but that are off screen get an arrow and their name at the edge
+function edgeMark(v,label){const[x,y,z]=v;P(x,y,z);if(Q.w>=VIS&&Q.x>=0&&Q.x<=W&&Q.y>=0&&Q.y<=H)return false;
+  const wy=m10*x+m11*y+m12*z,wz=m20*x+m21*y+m22*z,l=Math.hypot(wy,wz)||1,ux=-wy/l,uy=-wz/l,
+    t=Math.min((W/2-30)/Math.max(Math.abs(ux),1e-6),(H/2-30)/Math.max(Math.abs(uy),1e-6)),ax=TX+ux*t,ay=TY+uy*t;
+  ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(uy,ux));ctx.fillStyle='rgba(255,210,122,.95)';ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-7,-10);ctx.lineTo(-2,0);ctx.lineTo(-7,10);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.font='700 13px "M PLUS Rounded 1c",sans-serif';ctx.textAlign=ux>.5?'right':ux<-.5?'left':'center';const lx=ax-ux*22,ly=ay-uy*22+(uy<-.5?12:uy>.5?-4:4);
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(3,5,11,.8)';ctx.strokeText(label,lx,ly);ctx.fillStyle='#ffd27a';ctx.fillText(label,lx,ly);return true}
+// constellations the text is about, and the object picked from the list, get an arrow and their name at the screen edge when off screen
+function drawArrows(){let n=0;for(const id of L.hot){if(edgeMark(byId[id].c,byId[id].ja)&&++n>=8)break}
+  const o=curObj();if(o)edgeMark(o.anc,o.n)}
+const curObj=()=>L.tab==='c'&&L.sel&&L.ob!=null&&L.data?(L.data.cons[L.sel].obj||[])[L.ob]:null;
+// the selected constellation: Greek letters beside its stars, and numbered marks for the objects its notes talk about
+function drawMarks(){if(L.tab!=='c'||!L.sel||!L.data)return;const d=L.data.cons[L.sel],zf=clamp(Math.pow(60/fr,.4),.75,2.2);
+  ctx.textAlign='left';ctx.lineJoin='round';ctx.font='500 13px "M PLUS Rounded 1c",sans-serif';
+  for(const b of d.bv){if(b.m>opt.lim+.01)continue;P(b.x,b.y,b.z);if(Q.w<VIS||Q.x<-10||Q.x>W+10||Q.y<-10||Q.y>H+10)continue;const r=starR(b.m)*zf;
+    const x=Q.x+r+2,y=Q.y-r-1;ctx.lineWidth=3;ctx.strokeStyle='rgba(3,5,11,.85)';ctx.strokeText(b.t,x,y);ctx.fillStyle='rgba(255,231,180,.96)';ctx.fillText(b.t,x,y)}
+  (d.obj||[]).forEach((o,k)=>{const on=L.ob===k,col=on?'rgba(255,210,122,1)':'rgba(255,210,122,.62)';let bx=null,by=null;
+    ctx.strokeStyle=col;ctx.lineWidth=on?2:1.3;
+    for(const s of o.sv){
+      if(s.p){P(s.p[0],s.p[1],s.p[2]);if(Q.w<VIS)continue;const rp=Math.max(s.r?10:9,s.r*rad*K/(1+Q.w));ctx.beginPath();ctx.arc(Q.x,Q.y,rp,0,7);ctx.stroke();
+        if(bx===null){bx=Q.x+rp*.72+8;by=Q.y-rp*.72-8}}
+      if(s.g)for(const v of s.g){P(v[0],v[1],v[2]);if(Q.w<VIS)continue;ctx.beginPath();ctx.arc(Q.x,Q.y,7,0,7);ctx.stroke()}
+      if(s.l){ctx.setLineDash(s.d?[3,5]:[6,4]);ctx.lineWidth=on?2:1.3;ctx.beginPath();let pen=false;
+        for(const v of s.c?[...s.l,s.l[0]]:s.l){P(v[0],v[1],v[2]);if(Q.w<VIS){pen=false;continue}pen?ctx.lineTo(Q.x,Q.y):ctx.moveTo(Q.x,Q.y);pen=true}ctx.stroke();ctx.setLineDash([])}}
+    if(bx===null){P(o.anc[0],o.anc[1],o.anc[2]);if(Q.w<VIS)return;bx=Q.x+12;by=Q.y-12}
+    if(bx<-20||bx>W+20||by<-20||by>H+20)return;
+    ctx.beginPath();ctx.arc(bx,by,10,0,7);ctx.fillStyle=on?'#ffd27a':'rgba(16,19,26,.9)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#ffd27a';ctx.stroke();
+    ctx.font='700 12px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.fillStyle=on?'#10131a':'#ffd27a';ctx.fillText(String(k+1),bx,by+4.2);
+    if(on){ctx.font='700 14px "M PLUS Rounded 1c",sans-serif';const lft=bx+15+ctx.measureText(o.n).width>W-8,tx=lft?bx-15:bx+15;ctx.textAlign=lft?'right':'left';ctx.lineWidth=4;ctx.strokeStyle='rgba(3,5,11,.85)';ctx.strokeText(o.n,tx,by+5);ctx.fillStyle='#ffd27a';ctx.fillText(o.n,tx,by+5)}})}
+function learnHud(){$('#cnt').textContent='学習';$('#sub').textContent=L.tab==='c'?(L.sel?byId[L.sel].ja:'星座をタップ'):(L.scn?`シナリオ ${L.scn}`:'シナリオを選ぶ')}
+function catHtml(){const D=L.data;let h='<p class="lead">空の星座をタップするか、一覧から選ぶと、その星座の物語と見どころが出ます。</p>';
+  for(const g of D.cat)h+=`<h3>${esc(g.t)}</h3><div class="chips">${g.ids.map(id=>`<button class="chip" data-con="${id}">${esc(byId[id].ja)}</button>`).join('')}</div>`;
+  return h+`<p class="note">${esc(D.note)}</p>`}
+function conHtml(id){const D=L.data,d=D.cons[id],c=byId[id],ob=d.obj||[];let h=`<button class="bk" data-act="cat">‹ 星座の一覧</button><h2>${esc(c.ja)}<small>${esc(d.lat)}</small></h2>`;
+  h+=`<p class="note">空の星に付いた α・β・γ… は星の記号（バイエル符号。おおむね明るい順）です。${ob.length?'番号をタップすると、その天体の場所を空で示します。':''}</p>`;
+  if(d.h!==undefined){const g=D.groups[d.g];h+=`<h3>解説</h3>${paras(d.h)}`;
+    if(ob.length)h+=`<h3>この星座の天体</h3><ul class="see">${ob.map((o,k)=>`<li><button class="ob${L.ob===k?' on':''}" data-ob="${k}" aria-label="空で場所を見る：${esc(o.n)}">${k+1}</button><span><button class="obn" data-ob="${k}">${esc(o.n)}</button></span></li>`).join('')}</ul>`;
+    h+=`<h3>${esc(g.t)}</h3>${paras(g.d)}`}
+  else{h+=`<h3>物語</h3>${paras(d.s)}`;
+    if(d.see&&d.see.length)h+=`<h3>見どころ</h3><ul class="see">${d.see.map((x,i)=>{const k=ob.findIndex(o=>o.i===i);return item(x,k<0?null:k,ob[k])}).join('')}</ul>`}
+  const ns=L.inScn[id]||[];if(ns.length)h+=`<h3>この星座が出てくるシナリオ</h3><div class="chips">${ns.map(n=>`<button class="chip" data-scn="${n}">${n}. ${esc(D.scen[n-1].t)}</button>`).join('')}</div>`;
+  return h}
+function listHtml(){const D=L.data;let h='<p class="lead">シナリオを選ぶと、物語にそって空が星座から星座へ動きます。</p>';
+  D.parts.forEach((p,i)=>{h+=`<h3>${esc(p.t)}</h3>`+(p.d?`<p class="note">${esc(p.d)}</p>`:'')+D.scen.filter(s=>s.p===i).map(s=>`<button class="si" data-scn="${s.n}"><b>${s.n}</b><span>${esc(s.t)}</span><small>${esc(s.route)}</small></button>`).join('')});
+  return h}
+function scnHtml(){const s=L.data.scen[L.scn-1],N=s.sc.length,pg=L.pg;
+  let h=`<button class="bk" data-act="slist">‹ シナリオの一覧</button><h2>${s.n}. ${esc(s.t)}</h2>`+(s.sub?`<p class="subt">${esc(s.sub)}</p>`:'');
+  h+=`<div class="dots" aria-hidden="true">${Array.from({length:N+1},(_,i)=>`<i class="${i===pg?'on':i<pg?'was':''}"></i>`).join('')}</div>`;
+  if(pg<N){const c=s.sc[pg];h+=`<p class="scl">${esc(c.lab)}${c.x?`<small>${esc(c.x)}</small>`:''}</p>${paras(c.tx)}`+
+    `<div class="chips">${c.ids.map(id=>`<button class="chip" data-con="${id}">${esc(byId[id].ja)}の解説</button>`).join('')}</div>`}
+  else h+=`<p class="scl">結び</p>${paras(s.end)}<p class="src">典拠：${esc(s.src)}</p>`;
+  return h}
+function render(){const D=L.data,inPlayer=!!(D&&L.tab==='s'&&L.scn);
+  $('#lp').querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===L.tab)));$('#lpf').hidden=!inPlayer;learnHud();
+  if(!D){lpb.innerHTML='<div class="lpi"><p class="note">読み込み中…</p></div>';return}
+  lpb.innerHTML='<div class="lpi">'+(L.tab==='c'?(L.sel?conHtml(L.sel):catHtml()):(L.scn?scnHtml():listHtml()))+'</div>';lpb.scrollTop=0;
+  if(inPlayer){const s=D.scen[L.scn-1],N=s.sc.length,pg=L.pg;$('#lprev').disabled=pg===0;$('#lpos').textContent=pg<N?`場面 ${pg+1} / ${N}`:'結び';
+    $('#lnext').textContent=pg<N?(pg===N-1?'結びへ ›':'次へ ›'):(s.n<D.scen.length?'次のシナリオ ›':'一覧へ')}}
+function focusScene(){const s=L.data.scen[L.scn-1];if(L.pg<s.sc.length)focusIds(s.sc[L.pg].ids,false);else focusIds([...L.hot],true)}
+function goPg(pg){L.pg=pg;setHL();render();focusScene()}
+function openScn(n){L.tab='s';L.scn=n;L.pg=0;setHL();render();focusScene()}
+function stepPg(d){const D=L.data,s=D.scen[L.scn-1],N=s.sc.length;if(d<0){if(L.pg>0)goPg(L.pg-1);return}
+  if(L.pg<N)goPg(L.pg+1);else if(s.n<D.scen.length)openScn(s.n+1);else{L.scn=null;setHL();render()}}
+// show one marked object: highlight its number and glide the sky so it is in view (zooming in only when we are far out)
+function showObj(k){const o=L.data.cons[L.sel].obj[k];L.ob=k;lpb.querySelectorAll('.ob').forEach(b=>b.classList.toggle('on',+b.dataset.ob===k));
+  const cp=capOfV(o.pts),ang=cp.ang+o.rmax;flyTo(cp.c,Math.max(Math.min(fr,30),ang*1.25+4));need=true}
+lpb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!L.data)return;
+  if(b.dataset.ob!==undefined){showObj(+b.dataset.ob);return}
+  if(b.dataset.con){L.tab='c';L.sel=b.dataset.con;L.ob=null;setHL();render();focusIds([L.sel],false);return}
+  if(b.dataset.scn){openScn(+b.dataset.scn);return}
+  if(b.dataset.act==='cat'){L.sel=null;L.ob=null;setHL();render()}
+  if(b.dataset.act==='slist'){L.scn=null;setHL();render()}});
+$('#lp .tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(!b||b.dataset.t===L.tab)return;L.tab=b.dataset.t;setHL();render();if(L.data&&L.tab==='s'&&L.scn)focusScene()});
+$('#lprev').onclick=()=>stepPg(-1);$('#lnext').onclick=()=>stepPg(1);
+$('#lpx').onclick=()=>{L.big=!L.big;$('#lp').classList.toggle('big',L.big);$('#lpx').setAttribute('aria-label',L.big?'たたむ':'広げる')};
+function loadLearn(){if(L.data)return Promise.resolve();if(L.ld)return L.ld;render();
+  return L.ld=fetch('learn.json').then(r=>r.json()).then(d=>{prepLearn(d);L.data=d;L.inScn={};for(const s of d.scen)for(const id of new Set(s.sc.flatMap(c=>c.ids)))(L.inScn[id]=L.inScn[id]||[]).push(s.n)})
+    .catch(e=>{L.ld=null;lpb.innerHTML='<div class="lpi"><p class="note">学習モードの文章を読み込めませんでした。再読み込みしてください</p></div>';throw e})}
+function startLearn(sv){Object.assign(st,{mode:'l',run:false,pause:false,done:false,placed:new Set(),sel:null,asst:0});st.ids=cons.map(c=>c.id);st.nonT=new Set();
+  fx.length=0;drag=null;$('#tag').hidden=true;$('#legend').hidden=true;$('#rngbox').hidden=false;opt.lim=+$('#o-lim').value;limCount();$('#tm').textContent='';
+  if(sv)Object.assign(L,{tab:sv.tab==='s'?'s':'c',sel:byId[sv.sel]?sv.sel:null,scn:sv.scn>=1&&sv.scn<=24?sv.scn:null,pg:sv.pg|0,big:!!sv.big});
+  L.on=true;$('#app').classList.add('learn');$('.tray').hidden=true;$('#lp').hidden=false;$('#lp').classList.toggle('big',L.big);$('#lpx').setAttribute('aria-label',L.big?'たたむ':'広げる');setBp('メニュー');
+  ['#mstart','#mdone','#mpause','#mhow'].forEach(s=>$(s).hidden=true);
+  learnHud();need=true;
+  loadLearn().then(()=>{if(L.scn)L.pg=clamp(L.pg,0,L.data.scen[L.scn-1].sc.length);setHL();render();if(!sv&&L.tab==='s'&&L.scn)focusScene()}).catch(()=>{})}
+function exitLearn(){if(!L.on)return;L.on=false;fly=null;L.hot=new Set();L.warm=new Set();$('#app').classList.remove('learn');$('.tray').hidden=false;$('#lp').hidden=true;need=true}
+
+// ---------- loop ----------
+let lastT=0;
+function frame(t){requestAnimationFrame(frame);if(drag)autopan();
+  if(fly){const k=clamp((t-fly.t0)/fly.dur,0,1),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,
+    bump=Math.max(0,Math.min(fmax(),fly.ang*.5)-Math.max(fly.f0,fly.f1))*Math.sin(Math.PI*e);
+    fr=fly.f0+(fly.f1-fly.f0)*e+bump;scaleK();setView(fly.l0+fly.dl*e,fly.t0d+(fly.t1d-fly.t0d)*e);if(k>=1)fly=null}
+  if(skyM){const dt=Math.min(40,t-skyM.t);skyM.t=t;if(dt>0){dragBy(skyM.vx*dt,skyM.vy*dt);const k=Math.exp(-dt/320);skyM.vx*=k;skyM.vy*=k;if(Math.hypot(skyM.vx,skyM.vy)<.02)skyM=null}}
+  if(trayM){const dt=Math.min(40,t-trayM.t);trayM.t=t;if(dt>0){const max=list.scrollWidth-list.clientWidth,x=list.scrollLeft+trayM.v*dt;list.scrollLeft=clamp(x,0,max);trayM.v*=Math.pow(.95,dt/16.7);if(Math.abs(trayM.v)<.02||x<=0||x>=max)trayM=null}}
+  if(st.run&&t-lastT>45){lastT=t;$('#tm').textContent=fmt(elapsed())}
+  if(!need&&!fx.length)return;const moved=need;need=false;draw(t);if(moved&&ready)syncCards()}
+
+function boot(saved){
+  fetch('skydata.json').then(r=>r.json()).then(d=>{init(d);
+    const s=saved||{};setRot(s.rot||[-80,-8,0]);if(s.fr)fr=s.fr;scaleK();
+    if(s.learn){$('#mstart').hidden=true;startLearn(s.learn)}
+    else if(s.run&&Array.isArray(s.order)){st.mode=MDESC[s.mode]?s.mode:'m';if(st.mode==='m'){opt.lim=MLIM;limCount()}setPool(s.set===48?48:88);Object.assign(st,{order:s.order.filter(id=>st.ids.includes(id)),placed:new Set((s.placed||[]).filter(id=>st.ids.includes(id))),asst:s.asst|0,pen:s.pen|0,acc:s.acc||0,run:true,pause:false,t0:performance.now()});
+      $('#mstart').hidden=true;buildTray();hud()}else{buildTray();showStart(1)}
+  }).catch(()=>{$('#load').textContent='星のデータを読み込めませんでした。再読み込みしてください'})}
+window.claude?.hot?.snapshot?.(()=>({rot:proj.rotate(),fr,learn:L.on?{tab:L.tab,sel:L.sel,scn:L.scn,pg:L.pg,big:L.big}:null,run:st.run&&!st.done,order:st.order,placed:[...st.placed],asst:st.asst,pen:st.pen,acc:elapsed()-st.pen*1000,mode:st.mode,set:st.set}));
+requestAnimationFrame(frame);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
