@@ -2,11 +2,9 @@
 
 ![全天 星座パズル](og.png)
 
-継ぎ目のない1枚の本物の全天に、88星座のカードを当てはめるブラウザゲームです。
-星座の物語や、星座の中にある天体の場所を学べる学習モードもあります。
+星座を、覚えろ！
 
-**遊ぶ：https://YOUR-NAME.github.io/zenten-seiza-puzzle/**
-（公開したら、この URL を自分のものに書き換えてください）
+**リンク：https://yunoma.github.io/zenten-seiza-puzzle/**
 
 <p>
 <img src="docs/game.png" width="260" alt="パズルの画面">
@@ -31,36 +29,6 @@
 - すべて当てはめたらクリア。モードごとの最速タイムが記録されます（ブラウザ内に保存）
 
 画面右上の「遊び方」でも、アニメーションで説明しています。
-
-## ファイル
-
-| ファイル | 内容 |
-|---|---|
-| `index.html` | アプリ本体（HTML・CSS・JavaScript） |
-| `d3geo.js` | 描画に使う d3-geo / d3-array |
-| `skydata.json` | 星・星座線・星座の境界・天の川のデータ |
-| `learn.json` | 学習モードの文章と、星の記号・天体の位置 |
-| `icon.svg`、`apple-touch-icon.png` | アイコン |
-| `og.png` | SNS でリンクを貼ったときのプレビュー画像 |
-
-ビルドは不要です。サーバーに置くだけで動きます。
-
-## GitHub Pages で公開する
-
-1. GitHub で新しいリポジトリを作る（例：`zenten-seiza-puzzle`、Public）
-2. このフォルダの中身をすべてアップロードする（「Add file」→「Upload files」。`docs` フォルダと `.nojekyll` も含めて）
-3. リポジトリの「Settings」→「Pages」で、Source を「Deploy from a branch」、Branch を `main` と `/ (root)` にして保存
-4. 数分たつと `https://ユーザー名.github.io/zenten-seiza-puzzle/` で遊べるようになります
-5. `index.html` の先頭にある `og:url` と `og:image` の `YOUR-NAME` を自分のユーザー名に書き換える（SNS のプレビューカード用）。この README の URL も同じように書き換えてください
-
-## 手元で動かす
-
-データを `fetch` で読み込むので、ファイルを直接開くのではなく、簡単なサーバーを立ててください。
-
-```sh
-python3 -m http.server 8000
-# → http://localhost:8000 を開く
-```
 
 ## クレジットとライセンス
 
