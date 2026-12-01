@@ -8,13 +8,18 @@
 <meta name="theme-color" content="#14161c">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- SNS preview cards. After publishing, replace the two 'https://YOUR-NAME.github.io/zenten-seiza-puzzle/' below with the page's real address (see README) -->
+<!-- add to home screen / install as an app -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="星座パズル">
+<!-- SNS preview cards: the page's public address on GitHub Pages -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="全天 星座パズル">
 <meta property="og:title" content="全天 星座パズル">
 <meta property="og:description" content="継ぎ目のない本物の全天に、88星座のカードを当てはめるパズル。星座の物語や天体の場所を学べる学習モードつき。">
-<meta property="og:url" content="https://YOUR-NAME.github.io/zenten-seiza-puzzle/">
-<meta property="og:image" content="https://YOUR-NAME.github.io/zenten-seiza-puzzle/og.png">
+<meta property="og:url" content="https://yunoma.github.io/zenten-seiza-puzzle/">
+<meta property="og:image" content="https://yunoma.github.io/zenten-seiza-puzzle/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ja_JP">
@@ -35,7 +40,7 @@
 html,body{height:100%;margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;touch-action:manipulation}
 canvas{-webkit-user-drag:none;-webkit-touch-callout:none}
-#app{display:flex;flex-direction:column;height:100%}
+#app{display:flex;flex-direction:column;height:100%;position:relative}
 .bar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;background:var(--bar);padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--edge)}
 .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 10px;border:0;border-radius:12px;background:transparent;cursor:pointer}
 .ib:hover{background:#ffffff12}
@@ -53,8 +58,8 @@ canvas{-webkit-user-drag:none;-webkit-touch-callout:none}
 #sky canvas:active{cursor:grabbing}
 .ov{position:absolute;z-index:2}
 .tl{top:10px;left:10px}.tr{top:10px;right:10px}.tc{top:10px;left:50%;transform:translateX(-50%)}
-.br{right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
-.bl{left:12px;bottom:10px;font-size:13px;color:var(--dim);pointer-events:none;text-shadow:0 0 4px #000}
+.br{right:10px;bottom:calc(var(--trh,0px) + 10px);display:flex;flex-direction:column;gap:6px}
+.bl{left:12px;bottom:calc(var(--trh,0px) + 10px);font-size:13px;color:var(--dim);pointer-events:none;text-shadow:0 0 4px #000}
 .fab{width:52px;height:52px;border-radius:50%;border:1px solid #ffffff2e;background:#0b0f1acc;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .fab:hover{border-color:#ffffff66}
 .fab:disabled{opacity:.35;cursor:default}
@@ -79,7 +84,7 @@ canvas{-webkit-user-drag:none;-webkit-touch-callout:none}
 .rng b{font-weight:700}
 .rng small{color:var(--dim);font-size:13px;margin-left:6px}
 input[type=range]{width:100%;height:36px;accent-color:#6fb2ff;margin:0}
-.tray{flex:none;position:relative;background:var(--bar);border-top:1px solid var(--edge);height:calc(198px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+.tray{position:absolute;left:0;right:0;bottom:0;z-index:3;transition:transform .22s ease;background:var(--bar);border-top:1px solid var(--edge);height:calc(198px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
 .list{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;touch-action:none;cursor:grab;scrollbar-width:none;padding:0 40px;scroll-padding-inline:40px;overscroll-behavior-x:contain}
 .list::-webkit-scrollbar{display:none}
 .card{flex:none;min-width:156px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:0;background:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:opacity .25s,transform .25s}
@@ -180,6 +185,7 @@ input[type=range]{width:100%;height:36px;accent-color:#6fb2ff;margin:0}
 #ovc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
 .tray[hidden]{display:none}
+#app.trayaway .tray{transform:translateY(100%)}
 /* learning mode: reading panel in place of the card tray */
 .lp{--lph:clamp(230px,44vh,440px);flex:none;display:flex;flex-direction:column;background:var(--bar);border-top:1px solid var(--edge);height:calc(var(--lph) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
 .lp.big{--lph:74vh}
@@ -347,7 +353,7 @@ input[type=range]{width:100%;height:36px;accent-color:#6fb2ff;margin:0}
         <button class="mb" data-m="l"><b>学習<i class="lv bk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z M12 6v13.5"/></svg></i></b><span>パズルはお休み。星座の物語や天体の場所を、空をめぐりながら学べます</span></button>
       </div>
       <p class="cred"><button class="credb" id="credb">クレジット・ライセンス</button></p>
-      <p class="made"><b>Ver 1.1</b><span><i>Made by</i> <i>YUNOMA &amp; Claude Opus 5.5</i></span></p>
+      <p class="made"><b>Ver 1.2</b><span><i>Made by</i> <i>YUNOMA &amp; Claude Opus 5.5</i></span></p>
     </section>
     <section id="pg2" hidden>
       <h1 id="p2t">ビギナー</h1>
@@ -369,7 +375,7 @@ input[type=range]{width:100%;height:36px;accent-color:#6fb2ff;margin:0}
 <div class="modal" id="mcred" hidden>
   <div class="sheet crd" role="dialog" aria-labelledby="crt">
     <div class="sh"><h2 id="crt">クレジット・ライセンス</h2><button class="xb" id="crx" aria-label="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p><b>全天 星座パズル</b> Ver 1.1<br>Made by YUNOMA &amp; Claude Opus 5.5</p>
+    <p><b>全天 星座パズル</b> Ver 1.2<br>Made by YUNOMA &amp; Claude Opus 5.5</p>
     <h3>このアプリ</h3>
     <ul><li>プログラム：MIT License</li><li>学習モードの文章：CC BY 4.0</li><li>データファイル skydata.json：CC BY-SA 2.0（星座線を含むため）</li></ul>
     <h3>星座線</h3>
@@ -426,7 +432,7 @@ const sky=$('#sky'),cv=$('#c'),ctx=cv.getContext('2d'),list=$('#list');
 const mwc=$('#mwv'),mx=mwc.getContext('2d'),ovc=$('#ovc'),octx=ovc.getContext('2d');
 const proj=d3.geoStereographic().reflectX(true).clipAngle(CLIP).precision(.8);
 const path0=d3.geoPath(proj,ctx),path=g=>{try{path0(g)}catch(e){/* d3's circle clip can throw when a vertex lies exactly on the clip edge (e.g. centre at dec +30.000, equator at 150°); skip that shape for this frame */}};
-let W=1,H=1,DPR=1,fr=FDEF,K=1,TX=0,TY=0;
+let W=1,H=1,HC=1,HR=1,TRH=0,trayAway=false,DPR=1,fr=FDEF,K=1,TX=0,TY=0;
 let m00=1,m01=0,m02=0,m10=0,m11=1,m12=0,m20=0,m21=0,m22=1;
 let N=0,SX,SY,SZ,SM,ALL=null,FIG=null,cons=[],byId={},MW=null,eclV=null,gridL=null,ready=false,mwOn=false,avoidT=0,avoid=[];
 const st={placed:new Set(),order:[],ids:[],nonT:new Set(),mode:'b',set:88,asst:0,pen:0,acc:0,t0:0,run:false,pause:false,sel:null,done:false};
@@ -455,14 +461,23 @@ const setRot=r=>setView(-r[0],-r[1]);  // d3 rotation [λ, φ] = [-lam, -th]
 const pxRad=()=>K/2;
 function dragBy(dx,dy){const s=pxRad();setView(view.lam+dx/s*deg,view.th+dy/s*deg)}
 // widest zoom: short side at most SMAX, and the screen corners no farther than CMAX from the centre (keeps edge stretch ≤1.6× on any screen shape)
-const fmax=()=>Math.min(SMAX/2,2*Math.atan(Math.min(W,H)/Math.hypot(W,H)*Math.tan(CMAX/2*rad))*deg);
+const fmax=()=>Math.min(SMAX/2,2*Math.atan(Math.min(W,HR)/Math.hypot(W,HR)*Math.tan(CMAX/2*rad))*deg);
 let zoD=null,ziD=null;
-function scaleK(){fr=clamp(fr,FMIN,fmax());const a=fr>=fmax()-.01,b=fr<=FMIN+.01;if(a!==zoD){zoD=a;$('#zo').disabled=a}if(b!==ziD){ziD=b;$('#zi').disabled=b}K=Math.min(W,H)/2/Math.tan(fr/2*rad);TX=W/2;TY=H/2;proj.scale(K).translate([TX,TY]);updM();need=true}
+function scaleK(){fr=clamp(fr,FMIN,fmax());const a=fr>=fmax()-.01,b=fr<=FMIN+.01;if(a!==zoD){zoD=a;$('#zo').disabled=a}if(b!==ziD){ziD=b;$('#zi').disabled=b}K=Math.min(W,HR)/2/Math.tan(fr/2*rad);TX=W/2;TY=HR/2;proj.scale(K).translate([TX,TY]);updM();need=true}
 const zoomBy=k=>{fr*=k;scaleK()};  // fov *= k about the centre
 
-function resize(){const r=sky.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DPR=Math.min(window.devicePixelRatio||1,2.5);
-  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);mwc.width=Math.ceil(W/4);mwc.height=Math.ceil(H/4);avoidT=0;scaleK()}
-const skyObs=new ResizeObserver(resize);skyObs.observe(sky);
+const trayEl=document.querySelector('.tray');
+function resize(){const r=sky.getBoundingClientRect();W=Math.max(1,r.width);HC=Math.max(1,r.height);DPR=Math.min(window.devicePixelRatio||1,2.5);
+  TRH=Math.min(trayEl.offsetHeight,HC-40);HR=Math.max(1,HC-TRH);H=trayAway?HC:HR;sky.style.setProperty('--trh',TRH+'px');
+  cv.width=Math.round(W*DPR);cv.height=Math.round(HC*DPR);mwc.width=Math.ceil(W/4);mwc.height=Math.ceil(HC/4);avoidT=0;scaleK()}
+const skyObs=new ResizeObserver(resize);skyObs.observe(sky);skyObs.observe(trayEl);
+// while a card is carried the tray slides down out of the way; bringing the card to the very bottom calls it back
+// (letting go over it puts the card back, as before)
+let trayT=0;
+function setTrayAway(on){if(on===trayAway)return;trayAway=on;$('#app').classList.toggle('trayaway',on);clearTimeout(trayT);avoidT=0;
+  if(on){H=HC;need=true}else trayT=setTimeout(()=>{if(!trayAway){H=HR;need=true}},240)}  // keep drawing under the tray until it has slid back
+function trayPeek(y){const r=cv.getBoundingClientRect(),b=r.top+HC;if(y<b-140)drag.arm=true;if(!drag.arm)return;
+  if(trayAway){if(y>b-40)setTrayAway(false)}else if(y<b-TRH-8)setTrayAway(true)}
 function sizeOv(){ovc.width=Math.round(innerWidth*DPR);ovc.height=Math.round(innerHeight*DPR);need=true}
 window.addEventListener('resize',sizeOv);sizeOv();
 
@@ -624,7 +639,7 @@ function ghostPts(c,gx,gy,exactOnly){P(c.c[0],c.c[1],c.c[2]);const px=Q.x,py=Q.y
   let R=0;for(let i=0;i<ex.length;i+=3)R=Math.max(R,Math.hypot(ex[i]-gx,ex[i+1]-gy));
   const t=clamp((Math.hypot(gx-px,gy-py)-R)/(R+40),0,1);if(!t)return ex;
   return ex.map((v,i)=>i%3===2?v:v+(sim[i]-v)*t)}
-function gpos(){const r=cv.getBoundingClientRect();return{x:drag.x-r.left,y:drag.y-r.top+drag.off,inside:drag.y>=r.top&&drag.y<=r.bottom&&drag.x>=r.left&&drag.x<=r.right}}
+function gpos(){const r=cv.getBoundingClientRect(),bt=r.top+(trayAway?HC:HR);return{x:drag.x-r.left,y:drag.y-r.top+drag.off,inside:drag.y>=r.top&&drag.y<=bt&&drag.x>=r.left&&drag.x<=r.right}}
 function drawOverlay(){if(ovc.width!==Math.round(innerWidth*DPR))sizeOv();octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ovc.width,ovc.height);if(!drag)return;
   const r=cv.getBoundingClientRect();octx.setTransform(DPR,0,0,DPR,r.left*DPR,r.top*DPR);drawGhost(octx)}
 function drawGhost(ctx){const g=gpos(),pts=ghostPts(drag.c,g.x,g.y),zf=clamp(Math.pow(60/fr,.4),.75,2.2);
@@ -634,7 +649,8 @@ function drawGhost(ctx){const g=gpos(),pts=ghostPts(drag.c,g.x,g.y),zf=clamp(Mat
   ctx.strokeStyle='rgba(255,111,145,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(g.x-7,g.y);ctx.lineTo(g.x+7,g.y);ctx.moveTo(g.x,g.y-7);ctx.lineTo(g.x,g.y+7);ctx.stroke()}
 
 function autopan(){const g=gpos();if(!g.inside)return;const m=44;let vx=0,vy=0;
-  if(g.x<m)vx=g.x-m;else if(g.x>W-m)vx=g.x-(W-m);if(g.y<m)vy=g.y-m;else if(g.y>H-m)vy=g.y-(H-m);
+  if(g.x<m)vx=g.x-m;else if(g.x>W-m)vx=g.x-(W-m);if(g.y<m)vy=g.y-m;
+  else if(trayAway){const fy=g.y-drag.off;if(drag.arm&&fy>HC-40-64)vy=Math.min(m,(fy-(HC-104))*m/64)}else if(g.y>H-m)vy=g.y-(H-m);
   if(!vx&&!vy)return;const s=.12;dragBy(-vx*s,-vy*s)}
 
 // ---------- HUD, cards ----------
@@ -663,7 +679,7 @@ const cardOf=id=>list.querySelector(`.card[data-id="${id}"]`);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function setPool(set){st.set=set;st.ids=set===48?P48.slice():cons.map(c=>c.id);st.nonT=new Set(set===48?cons.map(c=>c.id).filter(id=>!P48.includes(id)&&!ARGO.includes(id)):[]);
   $('#legend').hidden=!st.nonT.size;$('#rngbox').hidden=true;$('#dtitle').textContent=`全${st.ids.length}星座、完成`;need=true}
-function startGame(){exitLearn();Object.assign(st,{placed:new Set(),mode:pick.mode,asst:0,pen:0,acc:0,t0:performance.now(),run:true,pause:false,sel:null,done:false});
+function startGame(){exitLearn();setTrayAway(false);Object.assign(st,{placed:new Set(),mode:pick.mode,asst:0,pen:0,acc:0,t0:performance.now(),run:true,pause:false,sel:null,done:false});
   if(pick.mode==='m'){opt.lim=MLIM;limCount()}
   setPool(pick.mode==='m'?88:pick.set);st.order=shuffle(st.ids.slice());
   setBp('ポーズ');fx.length=0;buildTray();hud();list.scrollLeft=0;$('#mstart').hidden=true;$('#mdone').hidden=true;$('#mpause').hidden=true}
@@ -674,14 +690,14 @@ function miss(x,y){fx.push({t:'ng',x,y,t0:performance.now(),dur:700});toast('ち
 function finish(){st.acc=elapsed()-st.pen*1000;st.run=false;st.done=true;setBp('メニュー');const t=st.acc+st.pen*1000;$('#tm').textContent=fmt(t);const key=bestKey(st);let best=null;
   try{best=+localStorage.getItem(key)||null;if(!best||t<best){localStorage.setItem(key,String(t));best=t}}catch(e){}
   $('#rt').textContent=fmt(t);$('#ra').textContent=st.asst?`${st.asst}回`:'0';$('#rbest').textContent=best?`この条件でのベスト ${fmt(best)}`:'';setTimeout(()=>{$('#mdone').hidden=false},700)}
-function drop(){const c=drag.c,g=gpos();const el=cardOf(c.id);if(el)el.classList.remove('lift');$('#tag').hidden=true;
+function drop(){const c=drag.c,g=gpos();setTrayAway(false);const el=cardOf(c.id);if(el)el.classList.remove('lift');$('#tag').hidden=true;
   if(!g.inside){drag=null;need=true;return}
   P(c.c[0],c.c[1],c.c[2]);let ok=false;
   if(Q.w>VIS){const px=Q.x,py=Q.y,pts=ghostPts(c,px,py,true);let R=0;for(let i=0;i<pts.length;i+=3)R=Math.max(R,Math.hypot(pts[i]-px,pts[i+1]-py));
     const J=JUDGE;ok=Math.hypot(g.x-px,g.y-py)<=Math.max(J.px,J.f*R)}
   drag=null;need=true;ok?place(c):miss(g.x,g.y)}
 function setBp(t){$('#bp small').textContent=t;$('#bp').setAttribute('aria-label',t)}
-function pause(on){
+function pause(on){if(on)unhold();
   $('#restart').textContent='メインメニューへ';
   if(!st.run){if(!on){$('#mpause').hidden=true;return}
     $('#ptitle').textContent='メニュー';$('#resume').textContent=L.on?'つづける':'星空をながめる';
@@ -724,10 +740,10 @@ cv.addEventListener('wheel',e=>{e.preventDefault();stopSky();if(ready)zoomBy(Mat
 $('#zi').onclick=()=>{stopSky();zoomBy(.75)};$('#zo').onclick=()=>{stopSky();zoomBy(1/.75)};
 
 // ---------- tray: tap to select, drag up to place ----------
-const overSky=e=>{const r=cv.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientX>=r.left&&e.clientX<=r.right};
+const overSky=e=>{const r=cv.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<=r.top+(trayAway?HC:HR)&&e.clientX>=r.left&&e.clientX<=r.right};
 function hold(id,e,touch){const c=byId[id];stopSky();drag={c,pid:e.pointerId,x:e.clientX,y:e.clientY,off:e.pointerType==='touch'?-72:0,hold:true};  // a pen tip hides nothing: no liftconst el=cardOf(id);if(el)el.classList.add('lift');
   const t=$('#tag');t.textContent=c.ja;t.style.left=e.clientX+'px';t.style.top=(e.clientY+drag.off-70)+'px';t.hidden=false;need=true}
-function unhold(){if(!drag)return;const el=cardOf(drag.c.id);if(el)el.classList.remove('lift');drag=null;$('#tag').hidden=true;need=true}
+function unhold(){setTrayAway(false);if(!drag)return;const el=cardOf(drag.c.id);if(el)el.classList.remove('lift');drag=null;$('#tag').hidden=true;need=true}
 list.addEventListener('pointerdown',e=>{if(e.button>0||drag)return;stopTray();const b=e.target.closest('.card'),now=performance.now(),touch=e.pointerType!=='mouse';
   pd={pid:e.pointerId,id:b&&st.run&&!st.pause?b.dataset.id:null,x0:e.clientX,y0:e.clientY,s0:list.scrollLeft,touch,moved:false,scroll:false,hist:[[now,e.clientX,0]]};
   if(pd.id)hold(pd.id,e,touch)});
@@ -739,7 +755,8 @@ window.addEventListener('pointermove',e=>{if(!mine(e))return;const now=performan
       // sliding sideways in the tray = browsing the cards: let go of the piece and scroll from here on
       if(Math.abs(dx)>=16&&Math.abs(dx)>Math.abs(dy)*1.2&&!overSky(e)){unhold();pd.scroll=true;pd.s0=list.scrollLeft+dx;pd.hist=[[now,e.clientX,0]];return}
       // lifting it up (or reaching the sky) commits to carrying it
-      if(-dy>=24||overSky(e)){drag.hold=false;pd=null}}
+      if(-dy>=24||overSky(e)){drag.hold=false;pd=null;if(st.run)setTrayAway(true)}}
+    else if(!drag.hold&&st.run)trayPeek(e.clientY);
     return}
   if(!pd)return;const dx=e.clientX-pd.x0,dy=e.clientY-pd.y0;if(Math.hypot(dx,dy)>8)pd.moved=true;
   if(pd.scroll){list.scrollLeft=pd.s0-dx;pd.hist.push([now,e.clientX,0]);while(pd.hist.length>2&&now-pd.hist[0][0]>120)pd.hist.shift();return}
